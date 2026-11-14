@@ -1,0 +1,119 @@
+<section class="page grid">
+  @switch (profile().status) {
+    @case ('loading') { <app-state kind="loading" message="Loading company…" /> }
+    @case ('error') { <app-state kind="error" message="This company could not be loaded." (retry)="retry()" /> }
+  }
+
+  @if (company(); as c) {
+    <header class="head">
+      <div>
+        <h1 data-cy="company-name">{{ c.name }} <span class="ticker">{{ c.ticker }}</span></h1>
+        <p class="muted">
+          CIK {{ c.cik }} · {{ c.exchange }} · {{ c.sic_description }} · fiscal year ends {{ c.fiscal_year_end?.slice(0, 2) }}/{{ c.fiscal_year_end?.slice(2) }}
+          @if (c.former_names.length) {
+            · formerly
+            @for (n of c.former_names; track n.valid_from; let last = $last) {
+              {{ n.name }} ({{ n.valid_from }} to {{ n.valid_to }}){{ last ? '' : ',' }}
+            }
+          }
+        </p>
+        @if (c.coverage; as cov) {
+          <p class="muted">Data coverage (last 12 quarters, all metrics): {{ cov.coverage_pct }}% · {{ cov.values_count }} values</p>
+        }
+      </div>
+    </header>
+
+    <div class="controls row card">
+      <mat-button-toggle-group aria-label="Frequency" [value]="freq()" (change)="setFreq($event.value)" data-cy="freq-toggle">
+        <mat-button-toggle value="quarterly">Quarterly</mat-button-toggle>
+        <mat-button-toggle value="annual">Annual</mat-button-toggle>
+      </mat-button-toggle-group>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="asof">
+        <mat-label>As of date (values known then)</mat-label>
+        <input matInput data-cy="asof-input" [matDatepicker]="picker" [max]="maxDate" [ngModel]="asOf()" (dateChange)="setAsOf($event.value)" placeholder="MM/DD/YYYY" />
+        <mat-datepicker-toggle matIconSuffix [for]="picker" aria-label="Open the date picker" />
+        <mat-datepicker #picker />
+      </mat-form-field>
+      @if (asOf()) {
+        <button mat-stroked-button type="button" (click)="setAsOf(null)" data-cy="asof-clear">Show latest values</button>
+        <p class="asof-note" role="status">Showing what was known on {{ asOf()?.toDateString() }}: later filings and restatements are hidden.</p>
+      }
+    </div>
+  }
+
+  @switch (financials().status) {
+    @case ('loading') { <app-state kind="loading" message="Loading financials…" /> }
+    @case ('error') { <app-state kind="error" message="The financials could not be loaded." (retry)="retry()" /> }
+  }
+
+  @if (data()) {
+    @if (rows().length === 0) {
+      <app-state kind="empty" message="No values for this selection. If you set an as-of date, nothing had been filed yet by then." />
+    } @else {
+      <div class="kpis" data-cy="kpis">
+        <div class="card kpi"><div class="muted">Revenue ({{ kpi().label }})</div><div class="big" data-cy="kpi-revenue">{{ fmt(kpi().revenue, 'revenue') }}</div></div>
+        <div class="card kpi"><div class="muted">Net income</div><div class="big" data-cy="kpi-net-income">{{ fmt(kpi().netIncome, 'net_income') }}</div></div>
+        <div class="card kpi"><div class="muted">Gross margin</div><div class="big">{{ pct(kpi().grossMargin) }}</div></div>
+        <div class="card kpi"><div class="muted">Operating margin</div><div class="big">{{ pct(kpi().operatingMargin) }}</div></div>
+        <div class="card kpi"><div class="muted">Net margin</div><div class="big">{{ pct(kpi().netMargin) }}</div></div>
+        <div class="card kpi"><div class="muted">Revenue vs a year earlier</div><div class="big">{{ pct(kpi().revenueYoy) }}</div></div>
+      </div>
+
+      <div class="charts">
+        <div class="card"><h2>Revenue and net income</h2><app-chart [config]="barsConfig()" label="Bar chart of revenue and net income by period" [summary]="chartSummary()" data-cy="chart-bars" /></div>
+        <div class="card"><h2>Margins</h2><app-chart [config]="marginsConfig()" label="Line chart of gross, operating and net margin by period" /></div>
+        <div class="card"><h2>Revenue growth</h2><app-chart [config]="growthConfig()" label="Line chart of revenue growth compared with the same period a year earlier" /></div>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <h2>{{ freq() === 'quarterly' ? 'Quarterly' : 'Annual' }} values</h2>
+          <button mat-stroked-button type="button" (click)="exportCsv()" data-cy="csv-export">Export CSV</button>
+        </div>
+        <p class="muted legend">Select a value for its footnote: XBRL tag, filing and history. <span class="badge derived">D</span> derived: computed by this project; <span class="badge restated">R</span> restated: changed by a later filing.</p>
+        <div class="table-wrap">
+          <table class="data" data-cy="values-table">
+            <caption class="sr-only">{{ company()?.name }} financials, newest period first</caption>
+            <thead>
+              <tr>
+                <th scope="col">Period</th>
+                @for (m of metrics; track m) { <th scope="col" class="num">{{ units()[m]?.label ?? m }}</th> }
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of tableRows(); track r.periodEnd) {
+                <tr>
+                  <th scope="row">{{ r.label }}<div class="muted small">{{ r.periodEnd }}</div></th>
+                  @for (m of metrics; track m) {
+                    <td class="num">
+                      @if (r.cells[m]; as p) {
+                        <button type="button" class="cell" (click)="select(r, m)" [attr.data-cy]="'cell-' + m + '-' + r.periodEnd">
+                          {{ fmt(p.value, m) }}@if (p.derived) {<span class="badge derived">D</span><span class="sr-only"> derived</span>}@if (p.restated) {<span class="badge restated">R</span><span class="sr-only"> restated</span>}
+                        </button>
+                      } @else { <span class="muted">—</span> }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (selected(); as s) {
+          <aside class="footnote" aria-live="polite" data-cy="footnote">
+            <h3>{{ s.label }}, {{ s.row.label }} (period ending {{ s.row.periodEnd }})</h3>
+            <dl>
+              <dt>Value</dt><dd>{{ fmt(s.point.value, s.metric) }}</dd>
+              <dt>XBRL tag</dt><dd><code>{{ s.point.tag_used }}</code></dd>
+              <dt>How it was made</dt><dd>{{ s.point.derived ? 'Derived (' + s.point.derivation + ')' : 'Reported by the company' }}</dd>
+              <dt>From filing</dt><dd>{{ s.point.form }} filed {{ s.point.filed }} · <a [href]="s.point.filing_url" target="_blank" rel="noopener">SEC filing {{ s.point.accn }}</a></dd>
+              <dt>Versions</dt><dd>{{ s.point.version_count }}@if (s.point.restated) {: first reported as {{ fmt(s.point.first_reported_value, s.metric) }}}</dd>
+            </dl>
+            <button mat-flat-button type="button" (click)="openHistory(s)" data-cy="history-open">Show every version</button>
+          </aside>
+        }
+      </div>
+    }
+  }
+  <p><a routerLink="/">Back to search</a></p>
+</section>

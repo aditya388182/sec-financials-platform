@@ -147,3 +147,24 @@ If context is lost: re-read this file, then SPEC.md section 15, then continue wi
 - Why cursors are signed; why only key hashes are stored.
 
 **Next:** Phase 5: Angular frontend (six pages, generated types, interceptor, unit tests, Cypress + axe, screenshots).
+
+## Phase 5: Angular frontend (IN PROGRESS: stopped at the usage limit)
+**Done so far**
+- Angular 22.2.4 workspace, exact pins, Material 3 theme, strict TS, angular-eslint clean (`ng lint`: all files pass), `tsc` clean.
+- Six pages (search, company, compare, screener, status, developers/API), Problem-to-snackbar interceptor with X-API-Key,
+  own Chart.js wrapper, CSV export, as-of picker, history dialog. Types only from the generated schema
+  (`api/openapi.json` -> `web/src/app/api/schema.d.ts`; OpenApiSchemaCustomizer makes the spec match the snake_case JSON).
+- Unit tests: `ng test`: 5 files, 13 tests pass.
+- Cypress + cypress-axe (`web/cypress/e2e/app.cy.ts`) against ng serve + local API: 7 of 8 pass. axe found a real
+  serious issue (label-content-name-mismatch on value buttons), fixed. The `/api` page route collided with the `/api`
+  proxy prefix: renamed to `/developers`.
+
+**Left (next session, in order)**
+1. Fix the stubbed-429 e2e test (it passed on one run, failed on the last: the snackbar text was not found; investigate
+   timing or a second error replacing it).
+2. Screenshots of each page (and the Airflow UI) into docs/screenshots/; `make contract` target with git diff check.
+3. Record decisions: D-030 Cypress 15.21.1 (cypress-axe 1.7.0 peers only up to 15), D-031 separate contract tool package
+   (openapi-typescript 7.13.0 peers TypeScript 5), D-032 `/developers` route, D-033 e2e API runs with SECFIN_RATE_ANON=2000.
+4. Phase 6 (Dockerfiles api/web, compose api+web, make dev/test/lint/e2e, ci.yml, deploy.yml, Gatling, Terraform both
+   stacks + validate/tflint/trivy), BLOCKERS.md 7a/7b steps, Phase 8 (README, make results/readme/bullets, final review
+   subagent, DONE.md).

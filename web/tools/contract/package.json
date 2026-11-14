@@ -1,0 +1,12 @@
+{
+  "name": "secfin-contract",
+  "private": true,
+  "description": "Generates src/app/api/schema.d.ts from the API's openapi.json. Separate package because openapi-typescript 7.13.0 declares a peer dependency on TypeScript 5 while Angular 22 needs TypeScript 6 (DECISIONS.md D-031).",
+  "scripts": {
+    "generate": "openapi-typescript ../../../api/openapi.json -o ../../src/app/api/schema.d.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

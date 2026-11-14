@@ -1,0 +1,1164 @@
+{
+  "components" : {
+    "schemas" : {
+      "CompanyPage" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CompanySummary"
+            },
+            "type" : "array"
+          },
+          "next_cursor" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "items", "next_cursor" ],
+        "type" : "object"
+      },
+      "CompanyProfile" : {
+        "properties" : {
+          "cik" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "coverage" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CoverageSummary"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "exchange" : {
+            "type" : [ "string", "null" ]
+          },
+          "fiscal_year_end" : {
+            "type" : [ "string", "null" ]
+          },
+          "former_names" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Name"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "name_history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Name"
+            },
+            "type" : "array"
+          },
+          "sic" : {
+            "type" : [ "string", "null" ]
+          },
+          "sic_description" : {
+            "type" : [ "string", "null" ]
+          },
+          "ticker" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "cik", "coverage", "exchange", "fiscal_year_end", "former_names", "name", "name_history", "sic", "sic_description", "ticker" ],
+        "type" : "object"
+      },
+      "CompanyRef" : {
+        "properties" : {
+          "cik" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "ticker" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "cik", "name", "ticker" ],
+        "type" : "object"
+      },
+      "CompanySummary" : {
+        "properties" : {
+          "cik" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "exchange" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "sic_description" : {
+            "type" : [ "string", "null" ]
+          },
+          "ticker" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "cik", "exchange", "name", "sic_description", "ticker" ],
+        "type" : "object"
+      },
+      "ComparePoint" : {
+        "properties" : {
+          "derived" : {
+            "type" : "boolean"
+          },
+          "fiscal_label" : {
+            "type" : [ "string", "null" ]
+          },
+          "period_end" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "value" : {
+            "type" : [ "number", "null" ]
+          }
+        },
+        "required" : [ "derived", "fiscal_label", "period_end", "value" ],
+        "type" : "object"
+      },
+      "CompareResponse" : {
+        "properties" : {
+          "freq" : {
+            "type" : [ "string", "null" ]
+          },
+          "label" : {
+            "type" : [ "string", "null" ]
+          },
+          "metric" : {
+            "type" : [ "string", "null" ]
+          },
+          "series" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CompareSeries"
+            },
+            "type" : "array"
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "freq", "label", "metric", "series", "unit" ],
+        "type" : "object"
+      },
+      "CompareSeries" : {
+        "properties" : {
+          "company" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CompanyRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "points" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ComparePoint"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "company", "points" ],
+        "type" : "object"
+      },
+      "CoverageMetric" : {
+        "properties" : {
+          "companies" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "coverage_pct" : {
+            "type" : [ "number", "null" ]
+          },
+          "derived_quarters" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "metric" : {
+            "type" : [ "string", "null" ]
+          },
+          "quarters_expected" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "quarters_present" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tag_switches" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "companies", "coverage_pct", "derived_quarters", "metric", "quarters_expected", "quarters_present", "tag_switches" ],
+        "type" : "object"
+      },
+      "CoverageResponse" : {
+        "properties" : {
+          "assets_identity" : { },
+          "data_quality" : { },
+          "data_version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "per_metric" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CoverageMetric"
+            },
+            "type" : "array"
+          },
+          "universe_coverage_pct" : {
+            "type" : [ "number", "null" ]
+          },
+          "window" : { }
+        },
+        "required" : [ "assets_identity", "data_quality", "data_version", "per_metric", "universe_coverage_pct", "window" ],
+        "type" : "object"
+      },
+      "CoverageSummary" : {
+        "properties" : {
+          "coverage_pct" : {
+            "type" : [ "number", "null" ]
+          },
+          "first_period_end" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "last_filed" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "last_period_end" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "per_metric" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MetricCoverage"
+            },
+            "type" : "array"
+          },
+          "values_count" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "coverage_pct", "first_period_end", "last_filed", "last_period_end", "per_metric", "values_count" ],
+        "type" : "object"
+      },
+      "DbtTests" : {
+        "properties" : {
+          "models" : { },
+          "tests" : {
+            "additionalProperties" : { },
+            "type" : [ "object", "null" ]
+          },
+          "unit_tests" : {
+            "additionalProperties" : { },
+            "type" : [ "object", "null" ]
+          }
+        },
+        "required" : [ "models", "tests", "unit_tests" ],
+        "type" : "object"
+      },
+      "FinancialsResponse" : {
+        "properties" : {
+          "as_of" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "company" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CompanyRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "freq" : {
+            "type" : [ "string", "null" ]
+          },
+          "metrics" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MetricSeries"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "as_of", "company", "freq", "metrics" ],
+        "type" : "object"
+      },
+      "Freshness" : {
+        "properties" : {
+          "hours_since_last_success" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "last_success_at" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "newest_period_end" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "hours_since_last_success", "last_success_at", "newest_period_end" ],
+        "type" : "object"
+      },
+      "HistoryResponse" : {
+        "properties" : {
+          "company" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CompanyRef"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "freq" : {
+            "type" : [ "string", "null" ]
+          },
+          "label" : {
+            "type" : [ "string", "null" ]
+          },
+          "metric" : {
+            "type" : [ "string", "null" ]
+          },
+          "period_end" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          },
+          "versions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Version"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "company", "freq", "label", "metric", "period_end", "unit", "versions" ],
+        "type" : "object"
+      },
+      "KeyRequest" : {
+        "properties" : {
+          "label" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "label" ],
+        "type" : "object"
+      },
+      "KeyResponse" : {
+        "properties" : {
+          "created_at" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "key" : {
+            "type" : [ "string", "null" ]
+          },
+          "key_prefix" : {
+            "type" : [ "string", "null" ]
+          },
+          "label" : {
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "requests_per_minute" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "created_at", "key", "key_prefix", "label", "note", "requests_per_minute" ],
+        "type" : "object"
+      },
+      "Metric" : {
+        "properties" : {
+          "additive" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "label" : {
+            "type" : [ "string", "null" ]
+          },
+          "metric" : {
+            "type" : [ "string", "null" ]
+          },
+          "period_type" : {
+            "type" : [ "string", "null" ]
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "additive", "description", "label", "metric", "period_type", "unit" ],
+        "type" : "object"
+      },
+      "MetricCoverage" : {
+        "properties" : {
+          "coverage_pct" : {
+            "type" : [ "number", "null" ]
+          },
+          "metric" : {
+            "type" : [ "string", "null" ]
+          },
+          "quarters_expected" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "quarters_present" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tag_switched" : {
+            "type" : "boolean"
+          },
+          "tags_used" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "coverage_pct", "metric", "quarters_expected", "quarters_present", "tag_switched", "tags_used" ],
+        "type" : "object"
+      },
+      "MetricSeries" : {
+        "properties" : {
+          "label" : {
+            "type" : [ "string", "null" ]
+          },
+          "metric" : {
+            "type" : [ "string", "null" ]
+          },
+          "points" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Point"
+            },
+            "type" : "array"
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "label", "metric", "points", "unit" ],
+        "type" : "object"
+      },
+      "Name" : {
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "valid_from" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "valid_to" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "current", "name", "valid_from", "valid_to" ],
+        "type" : "object"
+      },
+      "PipelineStatus" : {
+        "properties" : {
+          "data_version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "dbt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DbtTests"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "freshness" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Freshness"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "git_commit" : {
+            "type" : [ "string", "null" ]
+          },
+          "publish_run_id" : {
+            "type" : [ "string", "null" ]
+          },
+          "published_at" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "row_counts" : {
+            "additionalProperties" : { },
+            "type" : [ "object", "null" ]
+          },
+          "runs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Run"
+            },
+            "type" : "array"
+          },
+          "warehouse_target" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "data_version", "dbt", "freshness", "git_commit", "publish_run_id", "published_at", "row_counts", "runs", "warehouse_target" ],
+        "type" : "object"
+      },
+      "Point" : {
+        "properties" : {
+          "accn" : {
+            "type" : [ "string", "null" ]
+          },
+          "derivation" : {
+            "type" : [ "string", "null" ]
+          },
+          "derived" : {
+            "type" : "boolean"
+          },
+          "filed" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "filing_url" : {
+            "type" : [ "string", "null" ]
+          },
+          "first_reported_value" : {
+            "type" : [ "number", "null" ]
+          },
+          "fiscal_label" : {
+            "type" : [ "string", "null" ]
+          },
+          "fiscal_quarter" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "fiscal_year" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "form" : {
+            "type" : [ "string", "null" ]
+          },
+          "period_end" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "period_start" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "restated" : {
+            "type" : "boolean"
+          },
+          "tag_used" : {
+            "type" : [ "string", "null" ]
+          },
+          "value" : {
+            "type" : [ "number", "null" ]
+          },
+          "version_count" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "accn", "derivation", "derived", "filed", "filing_url", "first_reported_value", "fiscal_label", "fiscal_quarter", "fiscal_year", "form", "period_end", "period_start", "restated", "tag_used", "value", "version_count" ],
+        "type" : "object"
+      },
+      "Run" : {
+        "properties" : {
+          "changed_ciks" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "duration_seconds" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "error" : {
+            "type" : [ "string", "null" ]
+          },
+          "finished_at" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "http429" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "logical_date" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "mode" : {
+            "type" : [ "string", "null" ]
+          },
+          "requests" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "retries" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "rows" : {
+            "additionalProperties" : { },
+            "type" : [ "object", "null" ]
+          },
+          "run_id" : {
+            "type" : [ "string", "null" ]
+          },
+          "started_at" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : [ "string", "null" ]
+          },
+          "task_timings" : {
+            "additionalProperties" : { },
+            "type" : [ "object", "null" ]
+          }
+        },
+        "required" : [ "changed_ciks", "duration_seconds", "error", "finished_at", "http429", "logical_date", "mode", "requests", "retries", "rows", "run_id", "started_at", "status", "task_timings" ],
+        "type" : "object"
+      },
+      "ScreenerItem" : {
+        "properties" : {
+          "cik" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "derived" : {
+            "type" : "boolean"
+          },
+          "fiscal_label" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "period_end" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "sic2" : {
+            "type" : [ "string", "null" ]
+          },
+          "ticker" : {
+            "type" : [ "string", "null" ]
+          },
+          "value" : {
+            "type" : [ "number", "null" ]
+          }
+        },
+        "required" : [ "cik", "derived", "fiscal_label", "name", "period_end", "sic2", "ticker", "value" ],
+        "type" : "object"
+      },
+      "ScreenerPage" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ScreenerItem"
+            },
+            "type" : "array"
+          },
+          "label" : {
+            "type" : [ "string", "null" ]
+          },
+          "metric" : {
+            "type" : [ "string", "null" ]
+          },
+          "next_cursor" : {
+            "type" : [ "string", "null" ]
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "items", "label", "metric", "next_cursor", "unit" ],
+        "type" : "object"
+      },
+      "Version" : {
+        "properties" : {
+          "accn" : {
+            "type" : [ "string", "null" ]
+          },
+          "derivation" : {
+            "type" : [ "string", "null" ]
+          },
+          "derived" : {
+            "type" : "boolean"
+          },
+          "filed" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "filing_url" : {
+            "type" : [ "string", "null" ]
+          },
+          "fiscal_label" : {
+            "type" : [ "string", "null" ]
+          },
+          "form" : {
+            "type" : [ "string", "null" ]
+          },
+          "reported_period_end" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "tag_used" : {
+            "type" : [ "string", "null" ]
+          },
+          "value" : {
+            "type" : [ "number", "null" ]
+          }
+        },
+        "required" : [ "accn", "derivation", "derived", "filed", "filing_url", "fiscal_label", "form", "reported_period_end", "tag_used", "value" ],
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "description" : "Quarterly and annual financials for about 500 large US companies, built from SEC EDGAR XBRL data. Errors are RFC 9457 Problem Details. Anonymous: 60 requests/minute per IP; with X-API-Key: 600/minute.",
+    "license" : {
+      "name" : "Data: SEC EDGAR (US government work)"
+    },
+    "title" : "SEC Financials API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/companies" : {
+      "get" : {
+        "description" : "Keyset-paged on (name, cik); pass next_cursor back as cursor.",
+        "operationId" : "search",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 512,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompanyPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Prefix search on ticker and name",
+        "tags" : [ "Companies" ]
+      }
+    },
+    "/api/v1/companies/{ticker}" : {
+      "get" : {
+        "operationId" : "profile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "ticker",
+          "required" : true,
+          "schema" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompanyProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Company profile: names over time, SIC, fiscal year end, data coverage",
+        "tags" : [ "Companies" ]
+      }
+    },
+    "/api/v1/companies/{ticker}/financials" : {
+      "get" : {
+        "description" : "as_of returns, per period, the latest version filed on or before that date (no look-ahead).",
+        "operationId" : "financials",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "ticker",
+          "required" : true,
+          "schema" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "description" : "comma-separated metric names; all 12 when omitted",
+          "in" : "query",
+          "name" : "metrics",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 400,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "freq",
+          "required" : false,
+          "schema" : {
+            "default" : "quarterly",
+            "pattern" : "quarterly|annual",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "as_of",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinancialsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Time series for 1-12 metrics",
+        "tags" : [ "Financials" ]
+      }
+    },
+    "/api/v1/companies/{ticker}/financials/history" : {
+      "get" : {
+        "operationId" : "history",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "ticker",
+          "required" : true,
+          "schema" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "metric",
+          "required" : true,
+          "schema" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "period_end",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "freq",
+          "required" : false,
+          "schema" : {
+            "default" : "quarterly",
+            "pattern" : "quarterly|annual",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HistoryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Every reported version of one value (restatement view)",
+        "tags" : [ "Financials" ]
+      }
+    },
+    "/api/v1/compare" : {
+      "get" : {
+        "operationId" : "compare",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "tickers",
+          "required" : true,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "metric",
+          "required" : true,
+          "schema" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "freq",
+          "required" : false,
+          "schema" : {
+            "default" : "quarterly",
+            "pattern" : "quarterly|annual",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompareResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "One metric for 2-4 companies",
+        "tags" : [ "Financials" ]
+      }
+    },
+    "/api/v1/coverage" : {
+      "get" : {
+        "operationId" : "coverage",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoverageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Coverage of the last 12 calendar quarters, overall and per metric",
+        "tags" : [ "Pipeline" ]
+      }
+    },
+    "/api/v1/keys" : {
+      "post" : {
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KeyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KeyResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create an API key (shown once; max 3 per IP per day)",
+        "tags" : [ "API keys" ]
+      }
+    },
+    "/api/v1/metrics" : {
+      "get" : {
+        "operationId" : "metrics",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Metric"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The 12 metric definitions",
+        "tags" : [ "Screener and metrics" ]
+      }
+    },
+    "/api/v1/pipeline/status" : {
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PipelineStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Last runs, dbt test results, freshness and the current data version",
+        "tags" : [ "Pipeline" ]
+      }
+    },
+    "/api/v1/screener" : {
+      "get" : {
+        "description" : "Keyset-paged on (value desc, cik).",
+        "operationId" : "screener",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "metric",
+          "required" : true,
+          "schema" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "min",
+          "required" : false,
+          "schema" : {
+            "type" : "number"
+          }
+        }, {
+          "in" : "query",
+          "name" : "max",
+          "required" : false,
+          "schema" : {
+            "type" : "number"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sic2",
+          "required" : false,
+          "schema" : {
+            "pattern" : "\\d{2}",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 512,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScreenerPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Filter companies by their latest annual value",
+        "tags" : [ "Screener and metrics" ]
+      }
+    }
+  },
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost"
+  } ]
+}
