@@ -81,6 +81,7 @@ def dbt(name: str) -> dict[str, Any] | str:
 def main() -> None:
     suites = {
         "pipeline_pytest": junit(sorted(glob.glob(str(ROOT / "reports/pytest.xml")))),
+        "live_sec_contract": junit(sorted(glob.glob(str(ROOT / "reports/pytest-live.xml")))),
         "dbt_full_universe": dbt("dbt"),
         "dbt_fixture": dbt("dbt_fixture"),
         "api_mvn_verify": surefire(),
@@ -90,7 +91,7 @@ def main() -> None:
     }
     missing = [k for k, v in suites.items() if v == MISSING]
     write_result("tests", {"suites": suites, "missing": missing,
-                           "note": "live SEC contract tests (marker live) and the load test are reported separately"},
+                           "note": "the load test is reported in api_latency.json; Cypress runs with 1 retry in run mode"},
                  command="make tests-json")
     print(json.dumps({k: (v if isinstance(v, str) else {kk: vv for kk, vv in v.items() if kk != "by_class"})
                       for k, v in suites.items()}, indent=1))

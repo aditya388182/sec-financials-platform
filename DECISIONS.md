@@ -262,3 +262,34 @@ raised, so it measures serving latency rather than the limiter; most reads hit t
 ## D-039 Workflows were not run (Phase 6)
 CI and deploy workflows are written with actions pinned by commit SHA and YAML-checked locally; downloading actionlint was
 refused by the session's permission policy, and GitHub runs need a push (BLOCKERS.md B-2 step 4). They have not run.
+
+## D-040 Universe regenerated on purpose in Phase 8 (Phase 8)
+The universe is regenerated only on purpose. For the final evidence it was regenerated once (2026-11-14) so
+`results/universe.json` comes from current code: same frame CY2025, same 500-company size, one change: Kenvue (KVUE, CIK
+1944048) is no longer in SEC's ticker file and Tapestry (TPR, CIK 1116132) enters at rank 500; no revenue value changed.
+`pipeline/universe/universe.csv` is that command's output, so it is excluded from the "dirty" check like `results/`.
+
+## D-041 Fixes from the independent review against "Done means" (Phase 8)
+A read-only review subagent compared the repo with SPEC section 16 and CLAUDE.md. Fixed:
+- the kill-mid-publish proof did not check the API (SPEC 7.3): `tests/test_publish_api.py` (`make publish-test-api`) now
+  SIGKILLs the publisher against the compose stack and asserts the API still answers 200 with the old X-Data-Version and the
+  same rows, then moves to the new version after the rerun (`results/publish_test_api.json`);
+- `make results` stamped a new commit on old Airflow runs: it now performs fresh runs (backfill, daily, injected failure)
+  with the current image; `run_once.sh` reads the outcome of its own run from Airflow's "Marking run ..." line instead of
+  the first run listed for that logical date (which could be an older one);
+- nginx dropped server-level security headers in locations that add their own (HSTS, X-Frame-Options missing on /api and
+  assets): every location now includes `security-headers.inc`; Swagger UI gets its own CSP; one Cache-Control per asset;
+- SPEC.md now states the rules changed by evidence (limiter, swap locking, periodic forms, fiscal calendar, canonical
+  period end); the live contract test is counted in tests.json; CI records Cypress videos; the README has the CI badge and
+  says foreign private issuers count against coverage; the third resume bullet names Snowflake only once the adapter diff
+  exists; PROGRESS marks per-phase numbers as historical snapshots.
+
+## D-042 A second run on the same date merges into the date partition (Phase 8, data-loss bug found by running)
+Testing the review fix for `run_once.sh` ran a daily DAG run on 2026-11-14, the logical date of an earlier full backfill. The
+daily run flattened only the CIKs it extracted and wrote them to `parquet/<table>/date=2026-11-14/part-0.parquet`,
+overwriting the backfill's full partition; the per-date load then replaced every company's rows with that partial set, and
+dbt's AAPL calendar test failed because AAPL was gone (the run failed before publishing, so serving data was untouched).
+In production this would happen whenever a manual "run pipeline once" lands on the same day as the scheduled run.
+Fix: `flatten.write_parquet` merges into an existing date partition (keeps rows of CIKs this run did not extract, replaces
+the rest; output sorted, so reruns stay byte-identical). Regression test:
+`test_second_run_on_the_same_date_merges_instead_of_overwriting`.

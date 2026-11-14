@@ -59,6 +59,8 @@ def rows() -> list[tuple[str, str, str]]:
         ("Frames cross-check matches (of sample)",
          f"{get('crosscheck', 'matches')} / {get('crosscheck', 'sample_size')}", "crosscheck.json"),
         ("Kill-mid-publish: old version kept", str(get("publish_test", "kill_before_swap", "passed")), "publish_test.json"),
+        ("Kill-mid-publish against the API: 200 with the old X-Data-Version",
+         str(get("publish_test_api", "passed")), "publish_test_api.json"),
         ("Kill-in-swap: rolled back", str(get("publish_test", "kill_in_swap", "passed")), "publish_test.json"),
         ("Concurrent reads during a publish (reads / errors / mixed)",
          f"{fmt_int(get('publish_test', 'concurrent_reads', 'reads_attempted'))} / {get('publish_test', 'concurrent_reads', 'errors')}"
@@ -115,8 +117,8 @@ def bullets() -> None:
     print(f"- Built an Angular (RxJS) frontend for company search and financial charts ({web} unit tests, {e2e} Cypress "
           f"end-to-end tests with axe accessibility checks); JUnit 5 and Testcontainers integration tests; deployed to ECS "
           f"Fargate with Terraform and GitHub Actions (production smoke test passed: {smoke}).")
-    print(f"- Data: a daily Airflow pipeline loads SEC filings for {n} companies ({fmt_int(facts)} facts) into Snowflake "
-          f"(adapter diff vs DuckDB exact: {snow}); dbt models with {dbt_tests} data-quality tests and {unit} unit tests "
+    target = "Snowflake" if snow is True else f"DuckDB (Snowflake adapter diff: {snow})"
+    print(f"- Data: a daily Airflow pipeline loads SEC filings for {n} companies ({fmt_int(facts)} facts) into {target}; dbt models with {dbt_tests} data-quality tests and {unit} unit tests "
           f"({coverage}% quarter coverage) publish to PostgreSQL by atomic table swap, proven by a kill-mid-publish test "
           f"(passed: {kill}; {fmt_int(reads)} concurrent reads, {errors} errors).")
 

@@ -1,5 +1,7 @@
 # SEC Financials Platform
 
+[![ci](https://github.com/aditya388182/sec-financials-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/aditya388182/sec-financials-platform/actions/workflows/ci.yml)
+
 A daily pipeline turns SEC EDGAR filings for about 500 large US companies into one trustworthy financials table, and a web
 app lets anyone search a company, see clean quarterly and annual numbers (including what was known on any past date),
 compare companies, screen by metric, and see proof that the data is fresh and tested.
@@ -132,7 +134,8 @@ anchor on actual year ends; proxy statements must not become the "latest" net in
 - **The frames cross-check** checks our selection logic against SEC's own per-period value for rows SEC framed; it is not a
   check of SEC's data, and unframed rows are not covered.
 - **Foreign private issuers** (20-F/40-F filers) in the universe have no 10-K/10-Q facts and show no financials (listed in
-  `results/coverage.json`). IFRS filers are out of scope.
+  `results/coverage.json`) and still count in the coverage denominator, so they lower the coverage percentage. IFRS filers
+  are out of scope.
 - **SEC data quirks** are handled by documented rules (DECISIONS.md D-014 to D-021), not hidden: for example, Walmart's
   FY2010-2012 Q4 revenue is net sales while its other quarters are total revenues, because that is what was tagged.
 - **Fiscal-year naming** uses the calendar year in which the fiscal year ends, for every company (Walmart's convention; Target

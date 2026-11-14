@@ -8,7 +8,7 @@ RUN npx ng build --configuration production
 
 FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
 # nginx-unprivileged runs as uid 101 and renders /etc/nginx/templates/*.template with envsubst at start.
-COPY --chown=101:101 nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY --chown=101:101 nginx/default.conf.template nginx/templates/security-headers.inc.template /etc/nginx/templates/
 COPY --from=build --chown=101:101 /src/dist/web/browser /usr/share/nginx/html
 ENV NGINX_PORT=8081 \
     API_UPSTREAM=127.0.0.1:8080 \

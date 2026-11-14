@@ -120,3 +120,19 @@ def test_lake_writes_to_s3_with_moto(sec_mock, tmp_path):
         assert r.key == f"raw/date=2026-11-14/CIK{tsn:010d}.json.gz"
         keys = [o["Key"] for o in s3.list_objects_v2(Bucket="test-bucket")["Contents"]]
         assert keys == [r.key]
+
+
+def test_second_run_on_the_same_date_merges_instead_of_overwriting(sec_mock, lake):
+    """A partial (daily) run after a full (backfill) run on the same date must not drop the other companies."""
+    _run(lake, {}, backfill=True)
+    full = pq.read_table(lake.local_path(parquet_key("facts", D)))
+    client = _client()
+    aapl = TICKER_CIK["AAPL"]
+    det = ex.detect_new_filings(client, lake, [aapl], D, {}, backfill=False)
+    res = ex.extract_companyfacts(client, lake, [aapl], D, {})
+    flatten_run(lake, D, [(r.cik, r.key, r.sha256) for r in res], [(d.cik, d.submissions_key) for d in det], all_tags())
+    merged = pq.read_table(lake.local_path(parquet_key("facts", D)))
+    companies = pq.read_table(lake.local_path(parquet_key("companies", D)))
+    assert sorted(set(merged.column("cik").to_pylist())) == CIKS
+    assert merged.num_rows == full.num_rows          # AAPL replaced by the same data, the others kept
+    assert companies.num_rows == len(CIKS)

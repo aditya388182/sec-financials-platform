@@ -8,7 +8,8 @@ export default defineConfig({
     supportFile: 'cypress/support/e2e.ts',
     viewportWidth: 1280,
     viewportHeight: 900,
-    video: false,
+    video: Boolean(process.env['CI']), // CI uploads videos of failed runs
+
     screenshotOnRunFailure: true,
     defaultCommandTimeout: 10000,
     retries: { runMode: 1, openMode: 0 },

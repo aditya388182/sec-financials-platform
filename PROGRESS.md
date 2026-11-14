@@ -2,6 +2,10 @@
 
 If context is lost: re-read this file, then SPEC.md section 15, then continue with "Next".
 
+The "Check output" under each phase is a historical snapshot copied from the command output at that time (some figures
+were later superseded, e.g. test counts grew). The current numbers are only those in `results/*.json` (README table,
+DONE.md section 2), all regenerated in Phase 8.
+
 ## Phase 0: versions, scaffolding and the SEC probe (done)
 **Done**
 - Toolchain installed by `scripts/install_toolchain.sh` (sha256-verified downloads). Installed versions (from the tools themselves):
@@ -48,7 +52,7 @@ If context is lost: re-read this file, then SPEC.md section 15, then continue wi
 - `results/universe.json`: count 500, frame CY2025, revenue tags used: Revenues 249,
   RevenueFromContractWithCustomerExcludingAssessedTax 231, …IncludingAssessedTax 20, SalesRevenueNet 0.
 - `results/backfill.json`: 500 companies, 1,153,542 fact rows, 18,090 periodic filings seen, 1,000 requests,
-  0 retries, 0 × 429, **max_requests_in_any_1s_window = 8**, wall 195.2 s, 1.84 GB JSON → 127 MB gzip raw → 7.7 MB Parquet.
+  0 retries, 0 × 429, **max_requests_in_any_1s_window = 8**, wall 195.2 s, 1,842,134,958 bytes of JSON → 127,143,390 bytes gzipped raw → 7,695,724 bytes of Parquet.
 
 **Interview notes (Phase 1)**
 - Why a sliding window over actual send times instead of spacing scheduled times (the 9-in-a-second bug).

@@ -84,6 +84,10 @@ publish: ## Atomic publish of warehouse/dev.duckdb marts to the compose Postgres
 publish-test: dbt-fixture ## Kill-mid-publish, kill-in-swap and concurrent-read proofs -> results/publish_test.json
 	cd pipeline && RESULTS_PUBLISH_TEST=1 uv run --frozen pytest -q tests/test_publish_proofs.py
 
+publish-test-api: ## Kill-mid-publish against the compose API: still 200 with the old X-Data-Version -> results/publish_test_api.json
+	$(DCOMPOSE) up -d --wait api
+	cd pipeline && RESULTS_PUBLISH_TEST=1 SECFIN_API_URL=http://127.0.0.1:8080 DUCKDB_PATH=$(ROOT)/warehouse/dev.duckdb uv run --frozen pytest -q tests/test_publish_api.py
+
 images-pipeline: ## Build the pipeline (Airflow) image
 	docker build -f airflow/Dockerfile -t secfin-pipeline:dev --build-arg GIT_COMMIT=$$(git rev-parse HEAD) .
 
@@ -219,17 +223,22 @@ gif: ## docs/demo.gif (search -> company -> as-of) from Cypress frames; needs th
 	cd web && npx cypress run --browser electron --config 'specPattern=cypress/shots/gif.cy.ts,retries=0'
 	uv run --no-project --with pillow==13.0.0 python scripts/make_gif.py
 
-# Regenerates every result except universe.json (the universe is regenerated only on purpose: make universe).
-# Needs a clean working tree so each results/*.json records a commit that contains the code that produced it.
-results: ## Regenerate every result on a clean commit (backfill, dbt, coverage, crosscheck, publish proofs, tests, e2e, load)
+# Regenerates every result except universe.json (regenerated only on purpose with `make universe`; done in Phase 8,
+# DECISIONS D-040). Needs a clean working tree so each results/*.json records a commit that contains the code that
+# produced it. The Airflow runs are fresh runs of the current pipeline image (backfill, daily, injected failure).
+results: ## Regenerate every result on a clean commit (backfill, dbt, crosscheck, publish proofs, Airflow runs, tests, e2e, load)
 	@git diff --quiet && git diff --cached --quiet || (echo "commit or stash your changes first" && exit 1)
 	$(MAKE) backfill-extract DATE=$(DATE)
 	$(MAKE) load-warehouse dbt coverage crosscheck
 	$(MAKE) publish
-	$(MAKE) publish-test
+	$(MAKE) publish-test publish-test-api
+	$(MAKE) airflow-up
+	$(MAKE) run-once CONF='{"backfill": true}'
+	$(MAKE) run-once
+	-$(MAKE) run-once CONF='{"inject_failure": "detect_new_filings"}'
 	$(MAKE) airflow-run-json
-	$(MAKE) test e2e load
-	$(MAKE) tests-json readme
+	$(MAKE) test test-live e2e load
+	$(MAKE) tests-json readme done
 
 # ---------------------------------------------------------------- aggregate
 .PHONY: tests-json
@@ -247,7 +256,7 @@ test-pipeline: ## pytest for the pipeline (recorded SEC fixtures, moto, Testcont
 	mkdir -p reports && cd pipeline && uv run --frozen pytest -q --junitxml=../reports/pytest.xml
 
 test-live: ## Live SEC contract tests (marker `live`; needs SEC_USER_AGENT)
-	cd pipeline && $(ENV) uv run --frozen pytest -m live -q
+	mkdir -p reports && cd pipeline && $(ENV) uv run --frozen pytest -m live -q --junitxml=../reports/pytest-live.xml
 
 lint-pipeline: ## ruff for the pipeline, scripts and DAGs
 	cd pipeline && uv run --frozen ruff check src tests ../scripts ../airflow

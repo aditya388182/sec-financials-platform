@@ -16,6 +16,7 @@ from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any
 
 import pyarrow as pa
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from secfin_pipeline.extract import PERIODIC_FORMS
@@ -192,7 +193,26 @@ def _table(rows_or_cols: list[dict] | dict[str, list], schema: pa.Schema) -> pa.
     return pa.Table.from_pylist(rows_or_cols, schema=schema)
 
 
-def write_parquet(table: pa.Table, lake: Lake, name: str, run_date: dt.date) -> int:
+SORT_KEYS = {
+    "facts": ["cik", "tag", "unit", "end", "start", "accn", "filed", "val"],
+    "companies": ["cik"],
+    "former_names": ["cik", "name", "from_date", "to_date"],
+    "filings": ["cik", "accn"],
+}
+
+
+def write_parquet(table: pa.Table, lake: Lake, name: str, run_date: dt.date,
+                  replace_ciks: Iterable[int] | None = None) -> int:
+    """Write the date partition. If it already exists (another run on the same date, e.g. a manual run after the
+    scheduled one), merge: keep the existing rows of CIKs this run did not extract, replace the rest.
+    Without the merge a
+    partial daily run would overwrite a full backfill of the same date (DECISIONS.md D-042)."""
+    key = parquet_key(name, run_date)
+    if replace_ciks is not None and lake.exists(key):
+        existing = pq.read_table(io.BytesIO(lake.get(key)), schema=table.schema)
+        keep = pc.invert(pc.is_in(existing["cik"], value_set=pa.array(sorted(set(replace_ciks)), pa.int32())))
+        table = pa.concat_tables([existing.filter(keep), table])
+    table = table.sort_by([(k, "ascending") for k in SORT_KEYS[name]])
     buf = io.BytesIO()
     pq.write_table(table, buf, compression="zstd")
     data = buf.getvalue()
@@ -203,8 +223,8 @@ def write_parquet(table: pa.Table, lake: Lake, name: str, run_date: dt.date) -> 
 def flatten_run(
     lake: Lake,
     run_date: dt.date,
-    companyfacts: Iterable[tuple[int, str, str]],
-    submissions: Iterable[tuple[int, str]],
+    companyfacts: list[tuple[int, str, str]],
+    submissions: list[tuple[int, str]],
     tags: frozenset[str],
     universe_tickers: dict[int, tuple[str, str]] | None = None,
 ) -> FlattenStats:
@@ -230,11 +250,14 @@ def flatten_run(
         former.extend(f)
         filings.extend(fl)
     stats.companies, stats.former_names, stats.filings = len(companies), len(former), len(filings)
-    stats.parquet_bytes["facts"] = write_parquet(facts, lake, "facts", run_date)
-    stats.parquet_bytes["companies"] = write_parquet(_table(companies, COMPANIES_SCHEMA), lake, "companies", run_date)
+    fact_ciks = [cik for cik, _, _ in companyfacts]
+    sub_ciks = [c["cik"] for c in companies]
+    stats.parquet_bytes["facts"] = write_parquet(facts, lake, "facts", run_date, fact_ciks)
+    stats.parquet_bytes["companies"] = write_parquet(
+        _table(companies, COMPANIES_SCHEMA), lake, "companies", run_date, sub_ciks)
     stats.parquet_bytes["former_names"] = write_parquet(
-        _table(former, FORMER_NAMES_SCHEMA), lake, "former_names", run_date)
-    stats.parquet_bytes["filings"] = write_parquet(_table(filings, FILINGS_SCHEMA), lake, "filings", run_date)
+        _table(former, FORMER_NAMES_SCHEMA), lake, "former_names", run_date, sub_ciks)
+    stats.parquet_bytes["filings"] = write_parquet(_table(filings, FILINGS_SCHEMA), lake, "filings", run_date, sub_ciks)
     log.info("flatten done", extra={"fact_rows": stats.fact_rows, "companies": stats.companies,
                                     "values_rounded": stats.values_rounded})
     return stats

@@ -1,7 +1,7 @@
 {
-  "commit": "13c5d9544b41244e4ee002684b89720d390a8454",
-  "dirty": true,
-  "generated_at_utc": "2026-11-14T03:02:25+00:00",
+  "commit": "b92b68cda71ae938c60504a217338f268f14a75d",
+  "dirty": false,
+  "generated_at_utc": "2026-11-14T05:56:55+00:00",
   "command": "make coverage",
   "warehouse": "duckdb",
   "window": {

@@ -148,7 +148,7 @@ cik,ticker,name,exchange,revenue_tag,revenue_value,frame
 882095,GILD,"GILEAD SCIENCES, INC.",Nasdaq,RevenueFromContractWithCustomerExcludingAssessedTax,29443000000,CY2025
 1534504,PBF,PBF Energy Inc.,NYSE,RevenueFromContractWithCustomerExcludingAssessedTax,29332300000,CY2025
 1099590,MELI,MERCADOLIBRE INC,Nasdaq,Revenues,28893000000,CY2025
-36104,USB,US BANCORP DE,NYSE,Revenues,28656000000,CY2025
+36104,USB,US BANCORP \DE\,NYSE,Revenues,28656000000,CY2025
 1050915,PWR,"QUANTA SERVICES, INC.",NYSE,RevenueFromContractWithCustomerExcludingAssessedTax,28479697000,CY2025
 75362,PCAR,PACCAR INC,Nasdaq,Revenues,28444800000,CY2025
 2046386,MDLN,Medline Inc.,Nasdaq,Revenues,28432000000,CY2025
@@ -303,7 +303,6 @@ cik,ticker,name,exchange,revenue_tag,revenue_value,frame
 1043509,SAH,SONIC AUTOMOTIVE INC,NYSE,RevenueFromContractWithCustomerExcludingAssessedTax,15153600000,CY2025
 1529192,VIPS,Vipshop Holdings Ltd,NYSE,RevenueFromContractWithCustomerExcludingAssessedTax,15146294000,CY2025
 93556,SWK,"STANLEY BLACK & DECKER, INC.",NYSE,Revenues,15130400000,CY2025
-1944048,KVUE,Kenvue Inc.,NYSE,RevenueFromContractWithCustomerExcludingAssessedTax,15124000000,CY2025
 1867072,KD,"Kyndryl Holdings, Inc.",NYSE,Revenues,15092000000,CY2025
 1031296,FE,FIRSTENERGY CORP,NYSE,Revenues,15090000000,CY2025
 1539838,FANG,"Diamondback Energy, Inc.",Nasdaq,Revenues,15026000000,CY2025
@@ -499,3 +498,4 @@ cik,ticker,name,exchange,revenue_tag,revenue_value,frame
 1037038,RL,RALPH LAUREN CORP,NYSE,Revenues,8114500000,CY2025
 29905,DOV,DOVER Corp,NYSE,RevenueFromContractWithCustomerExcludingAssessedTax,8092571000,CY2025
 73124,NTRS,NORTHERN TRUST CORP,Nasdaq,Revenues,8086400000,CY2025
+1116132,TPR,"TAPESTRY, INC.",NYSE,RevenueFromContractWithCustomerExcludingAssessedTax,8004200000,CY2025

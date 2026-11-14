@@ -152,8 +152,12 @@ Secrets Manager, logs). GitHub Actions deploys with OIDC; no AWS keys exist anyw
 - **Frontend (D-032, D-034):** the `/api` page route collided with the `/api` proxy; axe found value buttons whose accessible
   name did not match their visible text; screen-reader text inside a wide table widened the whole page (absolute positioning
   escaped the scroll container); a browser-cached response bypassed a Cypress stub.
+- **Same-date data loss (D-042):** a daily run on the same date as a backfill overwrote the backfill's Parquet partition
+  with only the companies it extracted; dbt's AAPL test caught it before anything was published. Partitions now merge.
 - **Containers and Terraform (D-035 to D-037):** the smoke test caught a web image without /readyz; trivy could not follow a
   `for_each` keyed on a local map; the API logged exception messages although the decision said class only (now tested).
+- **Review findings (D-041):** nginx dropped HSTS and X-Frame-Options in locations with their own headers; the kill test did
+  not check the API; `make results` would have stamped a new commit on old Airflow runs.
 
 ### What to be able to explain in an interview
 See the "Interview notes" under each phase in [PROGRESS.md](PROGRESS.md), and SPEC.md section 17.

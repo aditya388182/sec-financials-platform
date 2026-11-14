@@ -143,7 +143,7 @@ sec-financials-platform/
 
 ### 5.2 Rules (from SEC's fair-access policy)
 - Every request sends `User-Agent: <name> <email>` read from `SEC_USER_AGENT`. Without it SEC returns 403. Never commit it, never log it.
-- At most 10 requests per second across the whole process. **This project caps at 8** with a token bucket shared by all threads.
+- At most 10 requests per second across the whole process. **This project caps at 8** with a limiter shared by all threads (a sliding window over actual send times, at most 8 per 1.05 s: DECISIONS.md D-011).
 - Retry 429 and 5xx with exponential backoff and jitter, honoring `Retry-After` when present. Give up after 5 attempts and fail the task loudly.
 - Send `Accept-Encoding: gzip`. Skip a company when the sha256 of the new companyfacts bytes equals the last stored one.
 
@@ -222,15 +222,15 @@ Tag choice is per company, metric and period: the highest-priority tag present w
 - **Seeds:** `metric_tag_map`, `excluded_companies` (IFRS filers or other documented exclusions; may be empty).
 - **Staging:** `stg_facts` (typed; because each companyfacts download is a full snapshot of that company's history, keep only rows from each CIK's latest `run_date`, then drop exact duplicates on every column except `run_date` and `source_sha256`), `stg_companies` (latest row per CIK), `stg_former_names`, `stg_filings`.
 - **Intermediate:**
-  - `int_facts_mapped`: joins the seed, picks the highest-priority tag per company × metric × period, keeps `tag_used`.
+  - `int_facts_mapped`: joins the seed, picks the highest-priority tag per company × metric × period, keeps `tag_used`; only facts from periodic financial-statement forms (10-K, 10-Q, amendments, transition reports: DECISIONS.md D-015).
   - `int_durations`: classifies duration facts by length: quarter (80–100 days), half (170–190), nine months (260–285), year (350–380); others dropped and counted.
   - `int_quarters`: a direct quarter fact if present (this includes a directly reported Q4, which older 10-Ks contain: DECISIONS.md D-003); otherwise derived from consecutive year-to-date facts that share a start date (Q2 = H1 − Q1, Q3 = 9M − H1); Q4 = FY − (Q1 + Q2 + Q3) for additive metrics only, when no direct Q4 exists. Derived rows have `derived = true`. If any input is missing, the value stays null.
-  - `int_fiscal_calendar`: labels each period end with fiscal year and quarter from the company's `fiscal_year_end`, tolerating ±7 days for 52/53-week years.
+  - `int_fiscal_calendar`: labels each period end with fiscal year and quarter, anchored on the company's actual fiscal-year ends (from its 12-month facts) and, outside those, on `fiscal_year_end` ± 7 days for 52/53-week years; a fiscal year is identified by its end date (DECISIONS.md D-018).
   - `int_instants`: balance-sheet values at each period end.
 - **Marts:**
   - `dim_company` (SCD Type 2: valid_from, valid_to, is_current): built from the `snap_companies` snapshot going forward, plus history seeded from `formerNames` (confirmed by the probe; overlapping windows and repeats of the current name are normalized as in DECISIONS.md D-005).
   - `dim_metric`: the 12 metrics with label, unit, type, additive, description.
-  - `fct_financials_history`: every version of every value (company × metric × period_type × period_end × accn), with `filed`, `form`, `tag_used`, `derived`.
+  - `fct_financials_history`: every version of every value (company × metric × period_type × period_end × accn), with `filed`, `form`, `tag_used`, `derived`, `derivation`; period_end is canonical per fiscal period and each version keeps its `reported_period_end` (DECISIONS.md D-019).
   - `fct_financials`: grain company × metric × period_type (quarter, annual) × period_end; the latest `filed` wins; `restated = true` when an earlier version had a different value; keeps `first_reported_value`.
   - `mart_company_quarterly`: gross, operating and net margins; YoY and QoQ growth; rank within the same 2-digit SIC by revenue (window functions).
   - `mart_coverage`: per company and metric: quarters present out of the last 12, tags used, derived counts.
@@ -264,7 +264,7 @@ Tag choice is per company, metric and period: the highest-priority tag present w
 ### 7.2 Publish algorithm (`publish.py`)
 1. For each serving table T: `DROP TABLE IF EXISTS serving.T__new; CREATE TABLE serving.T__new (LIKE serving.T INCLUDING ALL);` then `COPY` the mart rows in (binary or CSV streaming, not row-by-row inserts).
 2. Verify: row count equals the warehouse count, and a checksum (sum of a stable hash per row, or count plus sums of numeric columns) matches. Any mismatch aborts before the swap.
-3. One transaction: `SET LOCAL lock_timeout = '5s'`; for every T: rename T → T__old, T__new → T; drop every T__old; insert the `publish_log` row. Commit. If the lock times out, roll back and retry up to 3 times.
+3. One transaction: lock every serving table up front with `SET LOCAL lock_timeout = '200ms'` (below Postgres's deadlock_timeout, so a reader is never the deadlock victim); for every T: rename T → T__old, T__new → T; drop every T__old; restore the index names; insert the `publish_log` row. Commit. If the locks are not granted, roll back and retry with jitter (up to 50 attempts). Multi-table readers name serving tables in a canonical order. (Changed from 5 s / 3 retries after the concurrent-read proof: DECISIONS.md D-022.)
 4. Leftover `__new` tables from a killed run are dropped at the start of the next run. Index names must not accumulate across publishes (rename them, or verify Postgres's generated names stay bounded).
 
 ### 7.3 Proof tests (pytest against real Postgres)

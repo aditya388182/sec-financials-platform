@@ -35,12 +35,19 @@ airflow db migrate >/dev/null
 
 echo "run_once: running ${DAG_ID} for ${LOGICAL_DATE} conf=${CONF}"
 set +e
-airflow dags test "${DAG_ID}" "${LOGICAL_DATE}" --conf "${CONF}"
-rc=$?
+out="$(mktemp)"
+airflow dags test "${DAG_ID}" "${LOGICAL_DATE}" --conf "${CONF}" 2>&1 | tee "${out}"
+rc=${PIPESTATUS[0]}
 set -e
 
-state="$(airflow dags list-runs "${DAG_ID}" -o plain 2>/dev/null | awk -v d="${LOGICAL_DATE}" '$0 ~ d {print $3; exit}')"
-echo "run_once: dags test exit=${rc} dag_run_state=${state:-unknown}"
+# The outcome of THIS run (not another run with the same logical date): Airflow logs
+# "Marking run <DagRun sec_financials_daily @ ...: manual__..., ...> successful|failed".
+final="$(grep -E 'Marking run <DagRun '"${DAG_ID}" "${out}" | tail -1 || true)"
+run_id="$(sed -nE 's/.*: (manual__[^,]+),.*/\1/p' <<<"${final}")"
+state="unknown"
+[[ "${final}" == *"> successful"* ]] && state="success"
+[[ "${final}" == *"> failed"* ]] && state="failed"
+echo "run_once: dags test exit=${rc} run_id=${run_id:-unknown} dag_run_state=${state}"
 if [[ ${rc} -ne 0 || "${state}" != "success" ]]; then
   exit 1
 fi
