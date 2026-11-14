@@ -21,3 +21,5 @@ cash,CashAndCashEquivalentsAtCarryingValue,1,USD,instant,false
 cash,CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents,2,USD,instant,false
 operating_cash_flow,NetCashProvidedByUsedInOperatingActivities,1,USD,duration,true
 operating_cash_flow,NetCashProvidedByUsedInOperatingActivitiesContinuingOperations,2,USD,duration,true
+_equity_incl_nci,StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest,1,USD,instant,false
+_equity_incl_nci,StockholdersEquity,2,USD,instant,false

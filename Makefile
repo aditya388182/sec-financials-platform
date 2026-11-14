@@ -49,6 +49,29 @@ backfill-extract: infra-local ## Full extract of the universe to moto S3 + local
 fixture: ## Build the committed 5-company fixture (data/fixtures, pipeline/fixtures/sec) from archived responses
 	$(ENV) $(UVRUN) python $(ROOT)/scripts/build_fixture.py --date $(DATE)
 
+# ---------------------------------------------------------------- warehouse (DuckDB)
+DBT_VENV := $(ROOT)/dbt/.venv
+export DBT_BIN ?= $(DBT_VENV)/bin/dbt
+.PHONY: dbt-venv load dbt dbt-fixture coverage crosscheck
+dbt-venv: ## Create dbt's own virtualenv from dbt/requirements.lock
+	test -x $(DBT_BIN) || (uv venv -q --python 3.12.16 $(DBT_VENV) && VIRTUAL_ENV=$(DBT_VENV) uv pip install -q -r $(ROOT)/dbt/requirements.lock)
+
+load: ## Rebuild warehouse/dev.duckdb raw tables from every Parquet file in the lake
+	$(ENV) $(UVRUN) secfin load --rebuild
+
+dbt: dbt-venv ## dbt build on DuckDB (full universe) + snapshot rerun -> results/dbt.json
+	$(ENV) $(UVRUN) secfin dbt
+
+dbt-fixture: dbt-venv ## dbt build on the committed 5-company fixture (what CI runs) -> warehouse/ci.duckdb
+	DUCKDB_PATH=$(ROOT)/warehouse/ci.duckdb $(UVRUN) secfin load --fixture $(ROOT)/data/fixtures
+	DUCKDB_PATH=$(ROOT)/warehouse/ci.duckdb DBT_TARGET=ci $(UVRUN) secfin dbt --result-name dbt_fixture --result-command "make dbt-fixture"
+
+coverage: ## Coverage report from the marts -> results/coverage.json
+	$(ENV) $(UVRUN) secfin coverage
+
+crosscheck: ## Compare a seeded sample of 100 values with SEC frames (live, <= 8 req/s) -> results/crosscheck.json
+	$(ENV) $(UVRUN) secfin crosscheck
+
 # ---------------------------------------------------------------- tests
 .PHONY: test-pipeline test-live lint-pipeline
 test-pipeline: ## pytest for the pipeline (recorded SEC fixtures, moto, Testcontainers Postgres)

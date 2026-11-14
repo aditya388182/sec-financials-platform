@@ -88,3 +88,60 @@ fixed limiter and its figure is the trustworthy one.
 `data/fixtures/*.parquet` = the five probe companies (AAPL, MSFT, WMT, META, TSN) cut from the real 2026-11-14
 backfill Parquet (`make fixture`). They cover every special test: 52/53-week (AAPL), June and January year ends (MSFT,
 WMT), the rename (META) and the 10-K/A (TSN). `pipeline/fixtures/sec/` holds their recorded raw responses for respx.
+
+## D-014 Facts whose period ends after they were filed are dropped (Phase 2, data contradicted a rule)
+The no-look-ahead test (`period_end <= filed`) failed on the full data with 2 rows, both `CashAndCashEquivalentsAtCarryingValue`
+facts dated 2012-12-31 in filings made in March and May 2012: impossible facts, i.e. SEC tagging errors. `stg_facts` drops
+facts with `end > filed`; the count is reported (`mart_data_quality.facts_dropped_end_after_filed`, `results/coverage.json`).
+
+## D-015 Only periodic financial-statement forms feed the financials (Phase 2)
+companyfacts also carries facts from 8-K exhibits and proxy statements (DEF 14A pay-versus-performance tables report
+net income), and from 20-F/40-F/6-K for foreign private issuers. With "latest filed wins", a proxy filed after the 10-K would
+have become the served version, linking to a proxy. `int_facts_mapped` keeps only `10-K, 10-Q, 10-K/A, 10-Q/A, 10-KT,
+10-QT, 10-KT/A, 10-QT/A` (dbt var `periodic_forms`). On the full data this excludes 36,162 staging facts. Consequence:
+19 universe companies that file only 20-F/40-F/6-K have no financials; the coverage report lists each with the forms seen.
+They were not removed from the universe (the universe rule is SEC data alone; no hand-picking).
+
+## D-016 Q4 sum test applies to Q4 computed as FY - (Q1+Q2+Q3) (Phase 2)
+A `derivation` column (`reported`, `ytd_difference`, `q4_from_fy`, `metric_formula`) records how each value was made.
+The exact-sum test covers `q4_from_fy` only. Evidence for why: WMT FY2010-2012 Q4 revenue is a directly reported fact tagged
+`SalesRevenueNet` (net sales, 115.6 B for FY2011 Q4) while Q1-Q3 and FY use `Revenues` (total revenues), because those were
+the highest-priority tags present for each period. Gross profit derived per period (revenue - cost) inherits that, so its
+quarters do not sum to the year. That is SEC's data under the per-period tag rule; it is visible through `tag_used`, and no
+rule was changed to hide it.
+
+## D-017 Conflicting start dates: keep the one reported by the most filings (Phase 2)
+Two quirks broke uniqueness tests on the full data:
+- one filing reports the same period end with two start dates (J.B. Hunt, CIK 728535, 2014 10-Q: Q2 2013 from 2013-04-01 =
+  1,382,858,000 and from 2013-04-04 = 1,383,000,000; Jacobs, CIK 52988, FY2008 from 2007-09-27 and 2007-09-29);
+- a later filing mis-dates an earlier YTD period (ADI, CIK 6281, 2012 10-K: FY2011 Q1 ending 2011-02-04 instead of
+  2011-01-29), giving two candidate earlier periods for one YTD difference (61 cases in 15 companies).
+Rule: per filing, metric, duration class and period end, keep the start reported by the most filings (then the earliest);
+for YTD differencing, pair with the earlier period reported by the most filings (then first filed).
+
+## D-018 Fiscal calendar anchors on actual fiscal year ends (Phase 2, spec rule refined)
+SPEC 6.6 labels periods from the company's current `fiscalYearEnd` (MMDD) +/- 7 days. Companies that changed their year end
+broke that: JCI (CIK 833444), Viatris (1792044), Deere (315189) and ADM (7084, June -> December in 2012) got two "Q1"s in
+one fiscal year, and the Q4 sum test failed (45 cases). Rule now: anchors are the company's actual fiscal-year ends (ends of
+its 350-380-day facts in annual reports; ends within 14 days are one year end), and the nominal MMDD +/- 7 days is used only
+outside the observed range (current year, companies with no annual facts). A fiscal year is identified by its end date
+(`fiscal_year_end_date`) in every key and derivation; the integer `fiscal_year` is the calendar year of (year end - 7 days),
+so a 52/53-week year ending in the first days of January is the previous year's. Known limit: fiscal-year naming differs
+between companies (Target calls the year ending January 2026 "fiscal 2025"; Walmart calls it "fiscal 2026"); this project
+uses the year-end convention for all and documents it. ADM shows two fiscal years labelled FY2012 (June and December ends),
+which is the truth of its transition.
+
+## D-019 Canonical period end per fiscal period (Phase 2)
+Deere's older filings date its 52/53-week periods by month end (2016-10-31), later filings by the actual day (2016-10-30).
+Keyed on the exact period end, one fiscal quarter became two rows (37 company-years for revenue alone). `fct_financials_history`
+now maps every version to a canonical period end per company, period type and fiscal period (the end used by the most recent
+filing) and keeps the version's own `reported_period_end`. Grain stays company x metric x period_type x period_end.
+
+## D-020 Coverage window (Phase 2)
+"Quarters present out of the last 12": calendar quarter of (period_end - 45 days); the window ends at the latest calendar
+quarter whose end is at least 60 days before the newest filing in the data (so every company has had time to file).
+For the 2026-11-14 data that is 2023Q3-2026Q2.
+
+## D-021 EPS is never derived by subtraction (Phase 2)
+The spec limits Q4 = FY - sum to additive metrics; YTD differencing is limited the same way, because EPS for H1 minus EPS
+for Q1 is not Q2 EPS (share counts differ). Quarterly EPS therefore comes only from directly reported 3-month facts.

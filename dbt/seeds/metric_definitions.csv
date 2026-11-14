@@ -1,0 +1,13 @@
+metric,label,unit,period_type,additive,description,sort_order
+revenue,Revenue,USD,duration,true,Total revenues for the period,1
+cost_of_revenue,Cost of revenue,USD,duration,true,Cost of revenue or cost of goods sold,2
+gross_profit,Gross profit,USD,duration,true,Revenue minus cost of revenue (reported or derived),3
+operating_income,Operating income,USD,duration,true,Operating income or loss,4
+net_income,Net income,USD,duration,true,Net income or loss attributable to the parent (ProfitLoss as fallback),5
+eps_diluted,Diluted EPS,USD/shares,duration,false,Diluted earnings per share; never derived by subtraction,6
+total_assets,Total assets,USD,instant,false,Total assets at period end,7
+total_liabilities,Total liabilities,USD,instant,false,Total liabilities at period end (reported or derived),8
+stockholders_equity,Stockholders' equity,USD,instant,false,Equity attributable to the parent (including NCI as fallback),9
+liabilities_and_equity,Liabilities and equity,USD,instant,false,Total liabilities and stockholders' equity,10
+cash,Cash and equivalents,USD,instant,false,Cash and cash equivalents (including restricted cash as fallback),11
+operating_cash_flow,Operating cash flow,USD,duration,true,Net cash from operating activities,12

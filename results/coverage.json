@@ -1,0 +1,405 @@
+{
+  "commit": "13c5d9544b41244e4ee002684b89720d390a8454",
+  "dirty": true,
+  "generated_at_utc": "2026-11-14T03:02:25+00:00",
+  "command": "make coverage",
+  "warehouse": "duckdb",
+  "window": {
+    "quarters": 12,
+    "from": "2023Q3",
+    "to": "2026Q2",
+    "rule": "calendar quarter of (period_end - 45 days); window ends at the last calendar quarter whose end is at least 60 days before the newest filing"
+  },
+  "companies": 500,
+  "universe_coverage_pct": 83.72,
+  "company_quarters_present": 60277,
+  "company_quarters_expected": 72000,
+  "per_metric": [
+    {
+      "metric": "revenue",
+      "coverage_pct": 93.8,
+      "company_quarters_present": 5628,
+      "company_quarters_expected": 6000,
+      "derived_quarters": 1283,
+      "companies_with_tag_switch": 283,
+      "companies_with_no_quarters": 22
+    },
+    {
+      "metric": "cost_of_revenue",
+      "coverage_pct": 56.08,
+      "company_quarters_present": 3365,
+      "company_quarters_expected": 6000,
+      "derived_quarters": 802,
+      "companies_with_tag_switch": 151,
+      "companies_with_no_quarters": 206
+    },
+    {
+      "metric": "gross_profit",
+      "coverage_pct": 57.55,
+      "company_quarters_present": 3453,
+      "company_quarters_expected": 6000,
+      "derived_quarters": 1764,
+      "companies_with_tag_switch": 0,
+      "companies_with_no_quarters": 199
+    },
+    {
+      "metric": "operating_income",
+      "coverage_pct": 71.7,
+      "company_quarters_present": 4302,
+      "company_quarters_expected": 6000,
+      "derived_quarters": 1006,
+      "companies_with_tag_switch": 0,
+      "companies_with_no_quarters": 125
+    },
+    {
+      "metric": "net_income",
+      "coverage_pct": 93.9,
+      "company_quarters_present": 5634,
+      "company_quarters_expected": 6000,
+      "derived_quarters": 1286,
+      "companies_with_tag_switch": 137,
+      "companies_with_no_quarters": 22
+    },
+    {
+      "metric": "eps_diluted",
+      "coverage_pct": 68.85,
+      "company_quarters_present": 4131,
+      "company_quarters_expected": 6000,
+      "derived_quarters": 0,
+      "companies_with_tag_switch": 53,
+      "companies_with_no_quarters": 42
+    },
+    {
+      "metric": "total_assets",
+      "coverage_pct": 94.1,
+      "company_quarters_present": 5646,
+      "company_quarters_expected": 6000,
+      "derived_quarters": 0,
+      "companies_with_tag_switch": 0,
+      "companies_with_no_quarters": 19
+    },
+    {
+      "metric": "total_liabilities",
+      "coverage_pct": 93.42,
+      "company_quarters_present": 5605,
+      "company_quarters_expected": 6000,
+      "derived_quarters": 1783,
+      "companies_with_tag_switch": 0,
+      "companies_with_no_quarters": 22
+    },
+    {
+      "metric": "stockholders_equity",
+      "coverage_pct": 93.48,
+      "company_quarters_present": 5609,
+      "company_quarters_expected": 6000,
+      "derived_quarters": 0,
+      "companies_with_tag_switch": 288,
+      "companies_with_no_quarters": 26
+    },
+    {
+      "metric": "liabilities_and_equity",
+      "coverage_pct": 94.05,
+      "company_quarters_present": 5643,
+      "company_quarters_expected": 6000,
+      "derived_quarters": 0,
+      "companies_with_tag_switch": 0,
+      "companies_with_no_quarters": 19
+    },
+    {
+      "metric": "cash",
+      "coverage_pct": 93.93,
+      "company_quarters_present": 5636,
+      "company_quarters_expected": 6000,
+      "derived_quarters": 0,
+      "companies_with_tag_switch": 122,
+      "companies_with_no_quarters": 23
+    },
+    {
+      "metric": "operating_cash_flow",
+      "coverage_pct": 93.75,
+      "company_quarters_present": 5625,
+      "company_quarters_expected": 6000,
+      "derived_quarters": 4095,
+      "companies_with_tag_switch": 176,
+      "companies_with_no_quarters": 23
+    }
+  ],
+  "tag_switches": {
+    "count": 1210,
+    "examples": [
+      {
+        "ticker": "AAL",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "ABG",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "ABNB",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "ADNT",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "AJG",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "AMP",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "AMRZ",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "AMTM",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "ANDE",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "APO",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "ARW",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "ATH-PA",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "AXP",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "BAC",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "BEN",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "BG",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "BIIB",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "BKR",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "BLK",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "BRK-B",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "BWA",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "C",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "CARR",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "CAT",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      },
+      {
+        "ticker": "CB",
+        "metric": "cash",
+        "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+      }
+    ]
+  },
+  "companies_without_any_financials": [
+    {
+      "cik": 749098,
+      "ticker": "MGA",
+      "name": "MAGNA INTERNATIONAL INC",
+      "forms_with_facts": "40-F",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 40-F); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 932787,
+      "ticker": "STM",
+      "name": "STMicroelectronics N.V.",
+      "forms_with_facts": "20-F, 20-F/A",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 20-F/A); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1060955,
+      "ticker": "ICLR",
+      "name": "ICON PLC",
+      "forms_with_facts": "20-F, 6-K, 6-K/A",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 6-K, 6-K/A); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1110646,
+      "ticker": "NTES",
+      "name": "NetEase, Inc.",
+      "forms_with_facts": "20-F",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1144967,
+      "ticker": "HDB",
+      "name": "HDFC BANK LTD",
+      "forms_with_facts": "20-F, 6-K",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 6-K); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1269238,
+      "ticker": "TCOM",
+      "name": "Trip.com Group Ltd",
+      "forms_with_facts": "20-F, 6-K, 6-K/A",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 6-K, 6-K/A); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1329099,
+      "ticker": "BIDU",
+      "name": "Baidu, Inc.",
+      "forms_with_facts": "20-F, 6-K",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 6-K); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1378789,
+      "ticker": "AER",
+      "name": "AerCap Holdings N.V.",
+      "forms_with_facts": "20-F, 20-F/A, 6-K, 6-K/A",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 20-F/A, 6-K, 6-K/A); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1481513,
+      "ticker": "JKS",
+      "name": "Jinko Holdings Ltd",
+      "forms_with_facts": "20-F, 20-F/A, 6-K",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 20-F/A, 6-K); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1529192,
+      "ticker": "VIPS",
+      "name": "Vipshop Holdings Ltd",
+      "forms_with_facts": "20-F",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1549802,
+      "ticker": "JD",
+      "name": "JD.com, Inc.",
+      "forms_with_facts": "20-F, 6-K",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 6-K); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1577552,
+      "ticker": "BABA",
+      "name": "Alibaba Group Holding Ltd",
+      "forms_with_facts": "20-F, 6-K",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 6-K); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1703399,
+      "ticker": "SE",
+      "name": "Sea Ltd",
+      "forms_with_facts": "20-F, 6-K",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 6-K); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1736541,
+      "ticker": "NIO",
+      "name": "NIO Inc.",
+      "forms_with_facts": "20-F, 6-K",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 6-K); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1737806,
+      "ticker": "PDD",
+      "name": "PDD Holdings Inc.",
+      "forms_with_facts": "20-F, 6-K",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 6-K); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1791706,
+      "ticker": "LI",
+      "name": "Li Auto Inc.",
+      "forms_with_facts": "20-F, 6-K",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 6-K); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1809587,
+      "ticker": "BEKE",
+      "name": "KE Holdings Inc.",
+      "forms_with_facts": "20-F",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1809616,
+      "ticker": "UPC",
+      "name": "Universe Pharmaceuticals INC",
+      "forms_with_facts": "20-F, 6-K",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 6-K); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    },
+    {
+      "cik": 1837429,
+      "ticker": "BNT",
+      "name": "Brookfield Wealth Solutions Ltd.",
+      "forms_with_facts": "20-F, 6-K",
+      "reason": "no 10-K/10-Q facts in the metric tags (facts only from: 20-F, 6-K); foreign private issuers report on 20-F/40-F/6-K, which the periodic-forms rule excludes (DECISIONS D-015)"
+    }
+  ],
+  "excluded_companies": [],
+  "data_quality": {
+    "raw_fact_rows": 1153542,
+    "facts_in_staging": 1153540,
+    "facts_dropped_end_after_filed": 2,
+    "facts_from_non_periodic_forms": 36162,
+    "durations_other_length": 3751,
+    "period_ends_unlabelled": 222,
+    "fct_financials_rows": 422565,
+    "fct_financials_history_rows": 1225383,
+    "restated_values": 38532,
+    "derived_values": 74926
+  }
+}

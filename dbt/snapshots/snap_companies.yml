@@ -1,0 +1,9 @@
+snapshots:
+  - name: snap_companies
+    relation: ref('stg_companies')
+    description: SCD2 history of company attributes going forward (check strategy on name, ticker, sic).
+    config:
+      schema: snapshots
+      unique_key: cik
+      strategy: check
+      check_cols: [name, ticker, sic]

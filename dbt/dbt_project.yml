@@ -1,0 +1,51 @@
+name: secfin
+version: "1.0.0"
+config-version: 2
+profile: secfin
+require-dbt-version: [">=1.12.0", "<1.13.0"]
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+target-path: target
+clean-targets: [target, logs]
+
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  secfin:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: table
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  secfin:
+    +schema: seeds
+    metric_tag_map:
+      +column_types: {metric: varchar, tag: varchar, priority: integer, unit: varchar, period_type: varchar, additive: boolean}
+    metric_definitions:
+      +column_types: {metric: varchar, label: varchar, unit: varchar, period_type: varchar, additive: boolean, description: varchar, sort_order: integer}
+    excluded_companies:
+      +column_types: {cik: integer, reason: varchar}
+
+snapshots:
+  secfin:
+    +target_schema: snapshots
+
+vars:
+  # Fiscal calendar tolerance for 52/53-week years (SPEC 6.6)
+  fiscal_tolerance_days: 7
+  # A label is only given when a period end is within this many days of a quarter boundary
+  quarter_boundary_tolerance_days: 20
+  coverage_quarters: 12
+  # Forms whose facts feed the financials (DECISIONS.md D-015)
+  periodic_forms: ['10-K', '10-Q', '10-K/A', '10-Q/A', '10-KT', '10-QT', '10-KT/A', '10-QT/A']

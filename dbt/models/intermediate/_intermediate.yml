@@ -1,0 +1,151 @@
+version: 2
+models:
+  - name: int_facts_mapped
+    description: Facts joined to the metric map; per company x metric x period only the highest-priority tag present.
+    data_tests:
+      - unique_combination_of_columns: {combination_of_columns: [cik, metric, period_start, period_end, accn]}
+    columns:
+      - {name: metric, data_tests: [not_null]}
+      - {name: tag_used, data_tests: [not_null]}
+      - name: period_type
+        data_tests: [{accepted_values: {arguments: {values: [duration, instant]}}}]
+  - name: int_fiscal_calendar
+    description: Fiscal year and quarter for every period end, from fiscalYearEnd +/- 7 days.
+    data_tests:
+      - unique_combination_of_columns: {combination_of_columns: [cik, period_end]}
+    columns:
+      - name: fiscal_quarter
+        data_tests: [{accepted_values: {arguments: {values: [1, 2, 3, 4], quote: false}}}]
+  - name: int_durations
+    description: Duration facts with a duration class (quarter, half, nine_months, year, other) and fiscal labels.
+    columns:
+      - name: duration_class
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: [quarter, half, nine_months, year, other]}}
+  - name: int_instants
+    description: Balance-sheet values at labelled quarter ends.
+    data_tests:
+      - unique_combination_of_columns: {combination_of_columns: [cik, metric, period_end, accn]}
+  - name: int_quarters_ytd
+    description: Q2 = H1 - Q1 and Q3 = 9M - H1 from YTD facts sharing a start date, every version point-in-time.
+    data_tests:
+      - unique_combination_of_columns: {combination_of_columns: [cik, metric, period_end, filed]}
+  - name: int_quarters_q123
+    description: Direct quarter facts (Q4 included when reported directly), else YTD-derived Q2/Q3.
+  - name: int_annual
+    description: 12-month facts ending on a fiscal year end.
+    data_tests:
+      - unique_combination_of_columns: {combination_of_columns: [cik, metric, period_start, period_end, accn]}
+  - name: int_quarters
+    description: Final quarter series; Q4 = FY - (Q1 + Q2 + Q3) when not reported directly (additive metrics only).
+    columns:
+      - {name: derived, data_tests: [not_null]}
+  - name: int_financials_base
+    description: Every version of quarterly and annual durations and instants in one shape.
+  - name: int_metric_derived
+    description: gross_profit and total_liabilities derived from other metrics when not reported, point-in-time.
+
+unit_tests:
+  - name: ut_tag_priority_highest_present_wins
+    description: Revenues beats the ASC 606 tag when both exist for a period; a lone lower-priority tag still wins.
+    model: int_facts_mapped
+    given:
+      - input: ref('stg_facts')
+        rows:
+          - {cik: 1, taxonomy: us-gaap, tag: Revenues, unit: USD, period_start: '2024-01-01', period_end: '2024-03-31', val: 110, accn: a1, form: 10-Q, filed: '2024-05-01'}
+          - {cik: 1, taxonomy: us-gaap, tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, period_start: '2024-01-01', period_end: '2024-03-31', val: 100, accn: a1, form: 10-Q, filed: '2024-05-01'}
+          - {cik: 1, taxonomy: us-gaap, tag: RevenueFromContractWithCustomerExcludingAssessedTax, unit: USD, period_start: '2024-04-01', period_end: '2024-06-30', val: 120, accn: a2, form: 10-Q, filed: '2024-08-01'}
+          - {cik: 1, taxonomy: us-gaap, tag: Revenues, unit: EUR, period_start: '2024-04-01', period_end: '2024-06-30', val: 999, accn: a2, form: 10-Q, filed: '2024-08-01'}
+      - input: ref('metric_tag_map')
+        rows:
+          - {metric: revenue, tag: Revenues, priority: 1, unit: USD, period_type: duration, additive: true}
+          - {metric: revenue, tag: RevenueFromContractWithCustomerExcludingAssessedTax, priority: 2, unit: USD, period_type: duration, additive: true}
+    expect:
+      rows:
+        - {cik: 1, metric: revenue, tag_used: Revenues, period_end: '2024-03-31', val: 110}
+        - {cik: 1, metric: revenue, tag_used: RevenueFromContractWithCustomerExcludingAssessedTax, period_end: '2024-06-30', val: 120}
+
+  - name: ut_fiscal_calendar_52_53_week
+    description: >
+      Apple-style 52/53-week year (fiscalYearEnd 0926) and a January year end from the nominal MMDD; off-boundary ends
+      get no label; a company that moved its year end from December to September is labelled from its actual
+      annual periods, not from today's MMDD.
+    model: int_fiscal_calendar
+    given:
+      - input: ref('int_facts_mapped')
+        rows:
+          - {cik: 1, period_type: instant, period_start: null, period_end: '2022-12-31', accn: a, form: 10-Q}
+          - {cik: 1, period_type: instant, period_start: null, period_end: '2023-09-30', accn: a, form: 10-Q}
+          - {cik: 1, period_type: instant, period_start: null, period_end: '2024-09-28', accn: a, form: 10-Q}
+          - {cik: 1, period_type: instant, period_start: null, period_end: '2023-11-15', accn: a, form: 10-Q}
+          - {cik: 2, period_type: instant, period_start: null, period_end: '2026-07-31', accn: a, form: 10-Q}
+          - {cik: 2, period_type: instant, period_start: null, period_end: '2026-01-31', accn: a, form: 10-Q}
+          - {cik: 3, period_type: duration, period_start: '2014-01-01', period_end: '2014-12-31', accn: k1, form: 10-K}
+          - {cik: 3, period_type: duration, period_start: '2015-01-01', period_end: '2015-12-31', accn: k2, form: 10-K}
+          - {cik: 3, period_type: duration, period_start: '2016-10-01', period_end: '2017-09-30', accn: k3, form: 10-K}
+          - {cik: 3, period_type: instant, period_start: null, period_end: '2015-09-30', accn: q1, form: 10-Q}
+          - {cik: 3, period_type: instant, period_start: null, period_end: '2016-12-31', accn: q2, form: 10-Q}
+      - input: ref('stg_companies')
+        rows:
+          - {cik: 1, fiscal_year_end: '0926'}
+          - {cik: 2, fiscal_year_end: '0131'}
+          - {cik: 3, fiscal_year_end: '0930'}
+    expect:
+      rows:
+        - {cik: 1, period_end: '2022-12-31', fiscal_year: 2023, fiscal_quarter: 1}
+        - {cik: 1, period_end: '2023-09-30', fiscal_year: 2023, fiscal_quarter: 4}
+        - {cik: 1, period_end: '2024-09-28', fiscal_year: 2024, fiscal_quarter: 4}
+        - {cik: 1, period_end: '2023-11-15', fiscal_year: null, fiscal_quarter: null}
+        - {cik: 2, period_end: '2026-07-31', fiscal_year: 2027, fiscal_quarter: 2}
+        - {cik: 2, period_end: '2026-01-31', fiscal_year: 2026, fiscal_quarter: 4}
+        - {cik: 3, period_end: '2014-12-31', fiscal_year: 2014, fiscal_quarter: 4}
+        - {cik: 3, period_end: '2015-12-31', fiscal_year: 2015, fiscal_quarter: 4}
+        - {cik: 3, period_end: '2017-09-30', fiscal_year: 2017, fiscal_quarter: 4}
+        - {cik: 3, period_end: '2015-09-30', fiscal_year: 2015, fiscal_quarter: 3}
+        - {cik: 3, period_end: '2016-12-31', fiscal_year: 2017, fiscal_quarter: 1}
+
+  - name: ut_ytd_differencing_point_in_time
+    description: Q2 = H1 - Q1 and Q3 = 9M - H1; a later restatement of H1 creates a new version of both.
+    model: int_quarters_ytd
+    given:
+      - input: ref('int_durations')
+        rows:
+          - {cik: 1, metric: operating_cash_flow, additive: true, duration_class: quarter, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', fiscal_quarter: 1, period_start: '2024-01-01', period_end: '2024-03-31', val: 10, accn: q1, form: 10-Q, filed: '2024-05-01', tag_used: T}
+          - {cik: 1, metric: operating_cash_flow, additive: true, duration_class: half, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', fiscal_quarter: 2, period_start: '2024-01-01', period_end: '2024-06-30', val: 25, accn: q2, form: 10-Q, filed: '2024-08-01', tag_used: T}
+          - {cik: 1, metric: operating_cash_flow, additive: true, duration_class: nine_months, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', fiscal_quarter: 3, period_start: '2024-01-01', period_end: '2024-09-30', val: 45, accn: q3, form: 10-Q, filed: '2024-11-01', tag_used: T}
+          - {cik: 1, metric: operating_cash_flow, additive: true, duration_class: half, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', fiscal_quarter: 2, period_start: '2024-01-01', period_end: '2024-06-30', val: 27, accn: r1, form: 10-Q, filed: '2025-08-01', tag_used: T}
+          - {cik: 1, metric: eps_diluted, additive: false, duration_class: half, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', fiscal_quarter: 2, period_start: '2024-01-01', period_end: '2024-06-30', val: 2, accn: q2, form: 10-Q, filed: '2024-08-01', tag_used: E}
+          - {cik: 1, metric: eps_diluted, additive: false, duration_class: quarter, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', fiscal_quarter: 1, period_start: '2024-01-01', period_end: '2024-03-31', val: 1, accn: q1, form: 10-Q, filed: '2024-05-01', tag_used: E}
+    expect:
+      rows:
+        - {metric: operating_cash_flow, fiscal_quarter: 2, period_start: '2024-04-01', period_end: '2024-06-30', val: 15, filed: '2024-08-01', accn: q2, derived: true}
+        - {metric: operating_cash_flow, fiscal_quarter: 2, period_start: '2024-04-01', period_end: '2024-06-30', val: 17, filed: '2025-08-01', accn: r1, derived: true}
+        - {metric: operating_cash_flow, fiscal_quarter: 3, period_start: '2024-07-01', period_end: '2024-09-30', val: 20, filed: '2024-11-01', accn: q3, derived: true}
+        - {metric: operating_cash_flow, fiscal_quarter: 3, period_start: '2024-07-01', period_end: '2024-09-30', val: 18, filed: '2025-08-01', accn: r1, derived: true}
+
+  - name: ut_q4_derivation_and_missing_quarter
+    description: Q4 = FY - (Q1 + Q2 + Q3) for additive metrics; with Q2 missing the Q4 value stays null; EPS gets no Q4.
+    model: int_quarters
+    given:
+      - input: ref('int_quarters_q123')
+        rows:
+          - {cik: 1, metric: revenue, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', fiscal_quarter: 1, period_start: '2024-01-01', period_end: '2024-03-31', val: 10, accn: a, form: 10-Q, filed: '2024-05-01', tag_used: T, derived: false}
+          - {cik: 1, metric: revenue, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', fiscal_quarter: 2, period_start: '2024-04-01', period_end: '2024-06-30', val: 20, accn: b, form: 10-Q, filed: '2024-08-01', tag_used: T, derived: false}
+          - {cik: 1, metric: revenue, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', fiscal_quarter: 3, period_start: '2024-07-01', period_end: '2024-09-30', val: 30, accn: c, form: 10-Q, filed: '2024-11-01', tag_used: T, derived: false}
+          - {cik: 2, metric: revenue, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', fiscal_quarter: 1, period_start: '2024-01-01', period_end: '2024-03-31', val: 10, accn: x, form: 10-Q, filed: '2024-05-01', tag_used: T, derived: false}
+          - {cik: 2, metric: revenue, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', fiscal_quarter: 3, period_start: '2024-07-01', period_end: '2024-09-30', val: 30, accn: z, form: 10-Q, filed: '2024-11-01', tag_used: T, derived: false}
+      - input: ref('int_annual')
+        rows:
+          - {cik: 1, metric: revenue, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', period_start: '2024-01-01', period_end: '2024-12-31', val: 100, accn: k, form: 10-K, filed: '2025-02-15', tag_used: T, additive: true}
+          - {cik: 2, metric: revenue, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', period_start: '2024-01-01', period_end: '2024-12-31', val: 100, accn: k2, form: 10-K, filed: '2025-02-15', tag_used: T, additive: true}
+          - {cik: 1, metric: eps_diluted, fiscal_year: 2024, fiscal_year_end_date: '2024-12-31', period_start: '2024-01-01', period_end: '2024-12-31', val: 5, accn: k, form: 10-K, filed: '2025-02-15', tag_used: E, additive: false}
+    expect:
+      rows:
+        - {cik: 1, fiscal_quarter: 1, period_end: '2024-03-31', val: 10, derived: false}
+        - {cik: 1, fiscal_quarter: 2, period_end: '2024-06-30', val: 20, derived: false}
+        - {cik: 1, fiscal_quarter: 3, period_end: '2024-09-30', val: 30, derived: false}
+        - {cik: 2, fiscal_quarter: 1, period_end: '2024-03-31', val: 10, derived: false}
+        - {cik: 2, fiscal_quarter: 3, period_end: '2024-09-30', val: 30, derived: false}
+        - {cik: 1, fiscal_quarter: 4, period_end: '2024-12-31', val: 40, derived: true}
+        - {cik: 2, fiscal_quarter: 4, period_end: '2024-12-31', val: null, derived: true}

@@ -1,0 +1,21 @@
+version: 2
+sources:
+  - name: raw
+    schema: raw
+    description: Parquet written by secfin_pipeline.flatten, loaded by secfin_pipeline.load (one row per fact).
+    loaded_at_field: "cast(run_date as timestamp)"
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 4, period: day}
+    tables:
+      - name: facts
+        description: One row per companyfacts value for tags in the metric map. Each run_date holds full snapshots of the CIKs extracted that day.
+        columns:
+          - {name: cik, data_tests: [not_null]}
+          - {name: tag, data_tests: [not_null]}
+          - {name: run_date, data_tests: [not_null]}
+      - name: companies
+        columns:
+          - {name: cik, data_tests: [not_null]}
+      - name: former_names
+      - name: filings

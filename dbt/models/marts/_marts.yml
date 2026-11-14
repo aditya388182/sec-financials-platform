@@ -1,0 +1,104 @@
+version: 2
+models:
+  - name: fct_financials_history
+    description: >
+      Every reported (or derived) version of every value: company x metric x period_type x period_end x accn.
+      As of D = latest filed on or before D.
+    data_tests:
+      - unique_combination_of_columns: {combination_of_columns: [cik, metric, period_type, period_end, accn]}
+    columns:
+      - name: cik
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('stg_companies'), field: cik}}
+      - name: metric
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_metric'), field: metric}}
+      - name: period_type
+        data_tests: [not_null, {accepted_values: {arguments: {values: [quarter, annual]}}}]
+      - {name: period_end, data_tests: [not_null]}
+      - {name: fiscal_year, data_tests: [not_null]}
+      - {name: accn, data_tests: [not_null]}
+      - {name: filed, data_tests: [not_null]}
+      - {name: derived, data_tests: [not_null]}
+      - name: derivation
+        description: reported | ytd_difference | q4_from_fy | metric_formula
+        data_tests: [not_null, {accepted_values: {arguments: {values: [reported, ytd_difference, q4_from_fy, metric_formula]}}}]
+      - {name: tag_used, data_tests: [not_null]}
+      - name: form
+        data_tests: [not_null, {accepted_values: {arguments: {values: ['10-K', '10-Q', '10-K/A', '10-Q/A', '10-KT', '10-QT', '10-KT/A', '10-QT/A']}}}]
+  - name: fct_financials
+    description: >
+      One row per company x metric x period_type x period_end; the latest filed version wins. restated = an earlier
+      version had a different value; first_reported_value keeps the original.
+    data_tests:
+      - unique_combination_of_columns: {combination_of_columns: [cik, metric, period_type, period_end]}
+    columns:
+      - name: cik
+        data_tests: [not_null, {relationships: {arguments: {to: ref('stg_companies'), field: cik}}}]
+      - name: metric
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_metric'), field: metric}}}]
+      - name: period_type
+        data_tests: [not_null, {accepted_values: {arguments: {values: [quarter, annual]}}}]
+      - {name: period_end, data_tests: [not_null]}
+      - {name: fiscal_label, data_tests: [not_null]}
+      - {name: restated, data_tests: [not_null]}
+      - {name: derived, data_tests: [not_null]}
+      - {name: version_count, data_tests: [not_null]}
+  - name: dim_metric
+    description: The 12 metrics with label, unit, type, additivity and description (seed metric_definitions).
+    columns:
+      - {name: metric, data_tests: [unique, not_null]}
+      - name: period_type
+        data_tests: [{accepted_values: {arguments: {values: [duration, instant]}}}]
+  - name: dim_company
+    description: SCD Type 2 company dimension from snap_companies plus history seeded from SEC formerNames.
+    columns:
+      - {name: company_sk, data_tests: [unique, not_null]}
+      - name: cik
+        data_tests: [not_null, {relationships: {arguments: {to: ref('stg_companies'), field: cik}}}]
+      - {name: name, data_tests: [not_null]}
+      - {name: valid_from, data_tests: [not_null]}
+      - {name: is_current, data_tests: [not_null]}
+      - name: source
+        data_tests: [{accepted_values: {arguments: {values: [former_names, snapshot]}}}]
+  - name: mart_company_quarterly
+    description: Company-quarter with all metrics, margins, YoY/QoQ revenue growth and revenue rank in the 2-digit SIC.
+    data_tests:
+      - unique_combination_of_columns: {combination_of_columns: [cik, period_end]}
+    columns:
+      - {name: cik, data_tests: [not_null]}
+      - {name: fiscal_year, data_tests: [not_null]}
+      - name: fiscal_quarter
+        data_tests: [not_null, {accepted_values: {arguments: {values: [1, 2, 3, 4], quote: false}}}]
+  - name: mart_coverage
+    description: Per company and metric, quarters present out of the last 12 calendar quarters, tags used, derived counts.
+    data_tests:
+      - unique_combination_of_columns: {combination_of_columns: [cik, metric]}
+    columns:
+      - {name: cik, data_tests: [not_null]}
+      - name: metric
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_metric'), field: metric}}}]
+      - {name: coverage_pct, data_tests: [not_null]}
+  - name: mart_data_quality
+    description: Single row of pipeline data-quality counts (dropped facts, unlabelled periods, restated and derived values).
+    columns:
+      - {name: facts_in_staging, data_tests: [not_null]}
+
+unit_tests:
+  - name: ut_restatement_flag_and_latest_wins
+    description: The latest filed version wins; restated only when an earlier version had a different value.
+    model: fct_financials
+    given:
+      - input: ref('fct_financials_history')
+        rows:
+          - {cik: 1, metric: net_income, period_type: annual, fiscal_year: 2020, fiscal_label: FY2020, period_end: '2020-10-03', value: 2140, accn: orig, form: 10-K, filed: '2020-11-16', tag_used: NetIncomeLoss, derived: false}
+          - {cik: 1, metric: net_income, period_type: annual, fiscal_year: 2020, fiscal_label: FY2020, period_end: '2020-10-03', value: 2061, accn: amend, form: 10-K/A, filed: '2021-02-11', tag_used: NetIncomeLoss, derived: false}
+          - {cik: 1, metric: net_income, period_type: annual, fiscal_year: 2020, fiscal_label: FY2020, period_end: '2020-10-03', value: 2061, accn: later, form: 10-K, filed: '2021-11-15', tag_used: NetIncomeLoss, derived: false}
+          - {cik: 1, metric: revenue, period_type: annual, fiscal_year: 2020, fiscal_label: FY2020, period_end: '2020-10-03', value: 43, accn: orig, form: 10-K, filed: '2020-11-16', tag_used: Revenues, derived: false}
+          - {cik: 1, metric: revenue, period_type: annual, fiscal_year: 2020, fiscal_label: FY2020, period_end: '2020-10-03', value: 43, accn: later, form: 10-K, filed: '2021-11-15', tag_used: Revenues, derived: false}
+    expect:
+      rows:
+        - {metric: net_income, value: 2061, accn: later, restated: true, first_reported_value: 2140, version_count: 3}
+        - {metric: revenue, value: 43, accn: later, restated: false, first_reported_value: 43, version_count: 2}

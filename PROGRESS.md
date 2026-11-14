@@ -58,3 +58,36 @@ If context is lost: re-read this file, then SPEC.md section 15, then continue wi
 - Why values are parsed with `parse_float=Decimal` and stored as DECIMAL(38,6).
 
 **Next:** Phase 2: dbt on DuckDB (load, models, seeds, snapshot, tests, unit tests), coverage, crosscheck.
+
+## Phase 2: dbt on DuckDB (done)
+**Done**
+- `load.py`: DuckDB raw load, idempotent per run_date (and `--rebuild` from every Parquet, `--fixture`); Snowflake load
+  written (PUT + COPY ... MATCH_BY_COLUMN_NAME), untested until Phase 7a.
+- dbt project (one project, targets duckdb / ci / snowflake): 4 staging, 10 intermediate, 7 marts, 3 seeds, 1 snapshot,
+  2 dispatch macros (`raw_col`, `date_from_parts`, both with DuckDB and Snowflake implementations), the `asof_combine` macro
+  for point-in-time derivations, a generic multi-column unique test, 7 singular tests, 5 unit tests.
+- `coverage.py` → `results/coverage.json`; `crosscheck.py` → `results/crosscheck.json`; `dbt_runner.py` → `results/dbt.json`.
+- **Bugs and data quirks found by running on all 500 companies** (each recorded, none hidden): impossible dates (D-014),
+  proxy/8-K facts (D-015), WMT net-sales Q4 (D-016), duplicate start dates and mis-dated YTD periods (D-017), fiscal year
+  end changes (D-018), re-dated 52/53-week periods (D-019). Also a Jinja scoping bug (`loop.index0` inside a nested loop)
+  in the as-of macro, and unit tests failing because dbt requires every fixture row to have the same columns.
+
+**Check output**
+- `make dbt` (full universe, DuckDB): `models_total 21, tests pass 98, warn 1, fail 0, error 0; unit tests pass 5;
+  snapshot rows 500` (after a second snapshot run: no duplicates).
+- `make dbt-fixture` (CI fixture): `tests pass 98, warn 1; unit tests 5 pass; snapshot rows 5`.
+- Amendment (TSN), SCD2 (META) and 52/53-week (AAPL) singular tests: pass on both targets.
+- `results/coverage.json`: universe coverage 83.72% of company-quarters (window 2023Q3-2026Q2); per metric from 56.08%
+  (cost_of_revenue) to 94.1% (total_assets).
+- `results/crosscheck.json`: 100 sampled values vs SEC frames: 100 matches, 0 mismatches (seed 20261114).
+- The 1 warning is the Assets = Liabilities and Equity identity (severity warn by spec); pass rate in `results/dbt.json`.
+- `make test-pipeline`: 23 passed.
+
+**Interview notes (Phase 2)**
+- Why "as of D" needs every derived version computed from inputs filed by D (`asof_combine`): no look-ahead.
+- Why fiscal labels anchor on actual fiscal-year ends, and why a fiscal year is keyed by its end date (ADM's two FY2012s).
+- Why Q4 can be reported directly (old 10-Ks), and why EPS is never differenced.
+- Why only periodic forms (a DEF 14A would otherwise become the "latest" net income).
+- Why the crosscheck is a test of selection logic, not of SEC.
+
+**Next:** Phase 3: serving migrations, publish with atomic swap + proof tests, Airflow image/DAG, run_once.sh.

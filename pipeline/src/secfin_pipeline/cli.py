@@ -43,8 +43,7 @@ def _sum_clients(*clients: dict[str, Any]) -> dict[str, Any]:
     for c in clients:
         for k in out:
             out[k] += c.get(k, 0)
-    out["max_requests_in_any_1s_window"] = max((c.get("max_requests_in_any_1s_window", 0) for c in clients),
-                                               default=0)
+    out["max_requests_in_any_1s_window"] = max((c.get("max_requests_in_any_1s_window", 0) for c in clients), default=0)
     return out
 
 
@@ -97,8 +96,14 @@ def cmd_backfill(args: argparse.Namespace, settings: Settings) -> None:
     }
     if not args.no_result:
         write_result("backfill", payload, command=f"make backfill-extract DATE={run_date.isoformat()}")
-    print(json.dumps({k: payload[k] for k in ("companies", "fact_rows", "requests", "max_requests_in_any_1s_window",
-                                              "wall_seconds")}))
+    print(
+        json.dumps(
+            {
+                k: payload[k]
+                for k in ("companies", "fact_rows", "requests", "max_requests_in_any_1s_window", "wall_seconds")
+            }
+        )
+    )
 
 
 def cmd_detect(args: argparse.Namespace, settings: Settings) -> None:
@@ -119,6 +124,66 @@ def cmd_record_state(args: argparse.Namespace, settings: Settings) -> None:
     print(json.dumps({"state_rows": steps.record_state(settings, args.date)}))
 
 
+def cmd_load(args: argparse.Namespace, settings: Settings) -> None:
+    from pathlib import Path
+
+    from secfin_pipeline import load as ld
+
+    if args.fixture:
+        files, rebuild = ld.fixture_files(Path(args.fixture)), True
+    elif args.rebuild:
+        files, rebuild = ld.all_files(Lake(settings)), True
+    else:
+        files, rebuild = ld.run_files(Lake(settings), args.date), False
+    if settings.warehouse == "snowflake":
+        counts = ld.load_snowflake(files)
+    else:
+        counts = ld.load_duckdb(settings.duckdb_path, files, rebuild=rebuild)
+    print(json.dumps({"warehouse": settings.warehouse, "rows": counts}))
+
+
+def cmd_dbt(args: argparse.Namespace, settings: Settings) -> None:
+    from secfin_pipeline.coverage import assets_identity
+    from secfin_pipeline.dbt_runner import run_dbt
+
+    summary = run_dbt(settings, ["build"])
+    # The snapshot must survive a second run without duplicates (SPEC 11): run it again, then its test.
+    snap2 = run_dbt(settings, ["snapshot"])
+    rerun_test = run_dbt(settings, ["test", "--select", "assert_snapshot_no_duplicates"])
+    from secfin_pipeline.warehouse import query
+
+    snap_rows = query(settings, "select count(*) as n, count(distinct cik) as ciks from snapshots.snap_companies")[0]
+    summary["snapshot_second_run"] = {"snapshots": snap2["snapshots"], "duplicate_test": rerun_test["tests"]}
+    summary["snapshot_rows"] = int(snap_rows["n"])
+    summary["snapshot_ciks"] = int(snap_rows["ciks"])
+    summary["assets_identity"] = assets_identity(settings)
+    summary["duckdb_path"] = settings.duckdb_path.name if settings.warehouse == "duckdb" else None
+    if not args.no_result:
+        write_result(args.result_name, summary, command=args.result_command)
+    print(json.dumps({k: summary[k] for k in ("target", "models_total", "tests", "unit_tests", "snapshot_rows")}))
+
+
+def cmd_coverage(args: argparse.Namespace, settings: Settings) -> None:
+    from secfin_pipeline.coverage import coverage_report
+
+    rep = coverage_report(settings)
+    write_result("coverage", rep, command="make coverage")
+    print(json.dumps({"universe_coverage_pct": rep["universe_coverage_pct"], "window": rep["window"]}))
+
+
+def cmd_crosscheck(args: argparse.Namespace, settings: Settings) -> None:
+    from secfin_pipeline.crosscheck import crosscheck
+
+    client = steps.make_client(settings)
+    try:
+        rep = crosscheck(settings, client, sample_size=args.sample, seed=args.seed)
+    finally:
+        client.close()
+    rep["client"] = client.stats.as_dict()
+    write_result("crosscheck", rep, command="make crosscheck")
+    print(json.dumps({k: rep[k] for k in ("sample_size", "matches", "mismatches", "mismatch_reasons")}))
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="secfin")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -130,13 +195,33 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--ignore-state", action="store_true", help="do not read pipeline.filing_state")
     b.add_argument("--no-result", action="store_true")
     b.set_defaults(fn=cmd_backfill)
-    for name, fn in (("detect", cmd_detect), ("extract", cmd_extract), ("flatten", cmd_flatten),
-                     ("record-state", cmd_record_state)):
+    for name, fn in (
+        ("detect", cmd_detect),
+        ("extract", cmd_extract),
+        ("flatten", cmd_flatten),
+        ("record-state", cmd_record_state),
+    ):
         s = sub.add_parser(name)
         s.add_argument("--date", type=_date, required=True)
         if name == "detect":
             s.add_argument("--backfill", action="store_true")
         s.set_defaults(fn=fn)
+    ld = sub.add_parser("load", help="load Parquet into the warehouse raw schema")
+    ld.add_argument("--date", type=_date)
+    ld.add_argument("--rebuild", action="store_true", help="recreate raw tables from every Parquet in the lake")
+    ld.add_argument("--fixture", help="load the committed fixture directory instead of the lake")
+    ld.set_defaults(fn=cmd_load)
+    d = sub.add_parser("dbt", help="dbt build + snapshot rerun; writes results/dbt.json")
+    d.add_argument("--no-result", action="store_true")
+    d.add_argument("--result-name", default="dbt")
+    d.add_argument("--result-command", default="make dbt")
+    d.set_defaults(fn=cmd_dbt)
+    c = sub.add_parser("coverage", help="coverage report -> results/coverage.json")
+    c.set_defaults(fn=cmd_coverage)
+    x = sub.add_parser("crosscheck", help="compare a seeded sample with SEC frames -> results/crosscheck.json")
+    x.add_argument("--sample", type=int, default=100)
+    x.add_argument("--seed", type=int, default=20261114)
+    x.set_defaults(fn=cmd_crosscheck)
     return p
 
 

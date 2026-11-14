@@ -1,0 +1,22 @@
+version: 2
+seeds:
+  - name: metric_tag_map
+    description: >
+      Tag rules as data (SPEC 6.4): per metric, XBRL tags in priority order (1 = preferred), unit, period type and
+      additivity. Metrics starting with "_" are helpers used only for derivations (not served).
+    data_tests:
+      - unique_combination_of_columns: {combination_of_columns: [metric, tag]}
+      - unique_combination_of_columns: {combination_of_columns: [metric, priority]}
+    columns:
+      - {name: metric, data_tests: [not_null]}
+      - {name: tag, data_tests: [not_null]}
+      - name: period_type
+        data_tests: [{accepted_values: {arguments: {values: [duration, instant]}}}]
+  - name: metric_definitions
+    description: The 12 served metrics with label, unit, type, additivity, description and display order.
+    columns:
+      - {name: metric, data_tests: [unique, not_null]}
+  - name: excluded_companies
+    description: Documented exclusions (IFRS filers or others). Empty unless a reason is recorded in DECISIONS.md.
+    columns:
+      - {name: cik, data_tests: [unique]}

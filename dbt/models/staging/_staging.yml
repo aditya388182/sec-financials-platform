@@ -1,0 +1,40 @@
+version: 2
+models:
+  - name: stg_facts
+    description: >
+      Typed facts. Only each CIK's latest run_date (every companyfacts download is a full snapshot), exact duplicates
+      dropped, excluded companies removed, and impossible facts (period end after filed) dropped.
+    columns:
+      - {name: cik, description: SEC central index key, data_tests: [not_null]}
+      - {name: tag, description: XBRL element name, data_tests: [not_null]}
+      - {name: unit, data_tests: [not_null]}
+      - {name: period_start, description: Start date (null for instants)}
+      - {name: period_end, data_tests: [not_null]}
+      - {name: val, description: Exact decimal value, data_tests: [not_null]}
+      - {name: accn, description: Accession number of the filing that reported the fact, data_tests: [not_null]}
+      - {name: filing_fy, description: "fy of the FILING (not the fact's period; PROBE.md Q2)"}
+      - {name: filing_fp, description: "fp of the FILING (not the fact's period; PROBE.md Q2)"}
+      - {name: form, data_tests: [not_null]}
+      - {name: filed, data_tests: [not_null]}
+      - {name: frame, description: SEC calendar frame label when SEC chose this row for a frame}
+  - name: stg_companies
+    description: Latest submissions profile per CIK.
+    columns:
+      - {name: cik, data_tests: [unique, not_null]}
+      - {name: name, data_tests: [not_null]}
+      - {name: sic2, description: First two digits of the SIC code}
+      - {name: fiscal_year_end, description: MMDD of the latest fiscal year end}
+  - name: stg_former_names
+    description: Former names with SEC's from/to dates (UTC date of SEC's timestamp).
+    columns:
+      - {name: cik, data_tests: [not_null]}
+      - {name: name, data_tests: [not_null]}
+      - {name: to_date, data_tests: [not_null]}
+  - name: stg_filings
+    description: Periodic filings (10-K, 10-Q and amendments) from submissions filings.recent.
+    data_tests:
+      - unique_combination_of_columns: {combination_of_columns: [cik, accn]}
+    columns:
+      - {name: accn, data_tests: [not_null]}
+      - name: form
+        data_tests: [{accepted_values: {arguments: {values: ['10-K', '10-Q', '10-K/A', '10-Q/A']}}}]
