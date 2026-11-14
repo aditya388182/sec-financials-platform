@@ -205,9 +205,12 @@ infra-down: ## FOR THE OWNER ONLY: destroy the app stack (bootstrap stack and da
 	cd infra/app && terraform destroy -var image_tag=$(IMAGE_TAG)
 
 # ---------------------------------------------------------------- evidence
-.PHONY: readme bullets gif results
+.PHONY: readme bullets gif results done
 readme: ## Numbers table in README.md from results/*.json
 	$(UVRUN) python scripts/evidence.py readme
+
+done: ## DONE.md section 2 (test results and every results/*.json value) from results/
+	$(UVRUN) python scripts/evidence.py donefile
 
 bullets: ## The three resume bullets with numbers from results/*.json (MISSING for absent keys)
 	@$(UVRUN) python scripts/evidence.py bullets

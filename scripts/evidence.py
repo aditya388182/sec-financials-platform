@@ -2,7 +2,8 @@
 
   python scripts/evidence.py readme    # rewrites the block between <!-- numbers:start --> and <!-- numbers:end --> in README.md
   python scripts/evidence.py bullets   # prints the three resume bullets; absent keys print MISSING
-  python scripts/evidence.py done      # prints every results/*.json value as Markdown (DONE.md section 2)
+  python scripts/evidence.py done      # prints every results/*.json value as Markdown
+  python scripts/evidence.py donefile  # writes that (plus the table and bullets) into DONE.md section 2
 """
 
 from __future__ import annotations
@@ -132,5 +133,28 @@ def done() -> None:
         print("```json\n" + json.dumps(body, indent=1, default=str)[:6000] + "\n```")
 
 
+def donefile() -> None:
+    """Fill DONE.md between <!-- results:start --> and <!-- results:end --> with every results/*.json value."""
+    import contextlib
+    import io
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        print("Summary table (same generator as the README):\n")
+        print("| Measure | Value | Source |\n|---|---|---|")
+        for a, b, c in rows():
+            print(f"| {a} | {b} | {c} |")
+        print("\nResume bullets as `make bullets` prints them:\n")
+        bullets()
+        print("\nEvery results file, verbatim (long lists shortened):")
+        done()
+    p = ROOT / "DONE.md"
+    text = p.read_text()
+    start = text.index("<!-- results:start -->") + len("<!-- results:start -->")
+    end = text.index("<!-- results:end -->")
+    p.write_text(text[:start] + "\n" + buf.getvalue() + "\n" + text[end:])
+    print("DONE.md results section written")
+
+
 if __name__ == "__main__":
-    {"readme": readme, "bullets": bullets, "done": done}[sys.argv[1]]()
+    {"readme": readme, "bullets": bullets, "done": done, "donefile": donefile}[sys.argv[1]]()
