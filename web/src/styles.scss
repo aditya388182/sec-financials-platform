@@ -42,3 +42,7 @@ a { color: var(--secfin-accent); }
 table.data { border-collapse: collapse; width: 100%; font-size: 14px; }
 table.data th, table.data td { padding: 6px 10px; border-bottom: 1px solid var(--secfin-border); }
 table.data th { text-align: left; color: var(--secfin-muted); font-weight: 600; }
+/* grid children may shrink below their content width, so wide tables scroll inside .table-wrap instead of
+   widening the page */
+.grid > *, .charts > *, .kpis > * { min-width: 0; }
+.asof-note { flex-basis: 100%; }

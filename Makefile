@@ -119,6 +119,29 @@ api-run: ## Run the API jar on 127.0.0.1:8080 against the compose Postgres
 api-walkthrough: ## curl walkthrough (search, as_of, ETag 304, 429, bad cursor) -> docs/api_walkthrough.txt
 	./scripts/api_walkthrough.sh | tee docs/api_walkthrough.txt
 
+# ---------------------------------------------------------------- web (Angular)
+.PHONY: web-install contract test-web lint-web e2e-dev screenshots
+web-install: ## npm ci for the web app and the contract tool
+	cd web && npm ci --no-audit --no-fund && npm --prefix tools/contract ci --no-audit --no-fund
+
+contract: ## Regenerate api/openapi.json and web/src/app/api/schema.d.ts; fails if either differs from git
+	cd api && ./mvnw -B -q test -Dtest=OpenApiExportTest
+	cp api/target/openapi.json api/openapi.json
+	cd web && npm run contract
+	git diff --exit-code -- api/openapi.json web/src/app/api/schema.d.ts
+
+test-web: ## Angular unit tests (Vitest via the Angular CLI)
+	cd web && npx ng test --watch=false
+
+lint-web: ## angular-eslint + strict type check
+	cd web && npx ng lint && npm run typecheck
+
+e2e-dev: ## Cypress + cypress-axe against ng serve (127.0.0.1:4200) and a local API
+	cd web && npx cypress run --browser electron
+
+screenshots: ## Page and Airflow screenshots -> docs/screenshots/ (app, API and Airflow must be running)
+	./scripts/screenshots.sh
+
 # ---------------------------------------------------------------- tests
 .PHONY: test-pipeline test-live lint-pipeline
 test-pipeline: ## pytest for the pipeline (recorded SEC fixtures, moto, Testcontainers Postgres)

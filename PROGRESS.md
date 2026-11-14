@@ -148,23 +148,26 @@ If context is lost: re-read this file, then SPEC.md section 15, then continue wi
 
 **Next:** Phase 5: Angular frontend (six pages, generated types, interceptor, unit tests, Cypress + axe, screenshots).
 
-## Phase 5: Angular frontend (IN PROGRESS: stopped at the usage limit)
-**Done so far**
-- Angular 22.2.4 workspace, exact pins, Material 3 theme, strict TS, angular-eslint clean (`ng lint`: all files pass), `tsc` clean.
-- Six pages (search, company, compare, screener, status, developers/API), Problem-to-snackbar interceptor with X-API-Key,
-  own Chart.js wrapper, CSV export, as-of picker, history dialog. Types only from the generated schema
-  (`api/openapi.json` -> `web/src/app/api/schema.d.ts`; OpenApiSchemaCustomizer makes the spec match the snake_case JSON).
-- Unit tests: `ng test`: 5 files, 13 tests pass.
-- Cypress + cypress-axe (`web/cypress/e2e/app.cy.ts`) against ng serve + local API: 7 of 8 pass. axe found a real
-  serious issue (label-content-name-mismatch on value buttons), fixed. The `/api` page route collided with the `/api`
-  proxy prefix: renamed to `/developers`.
+## Phase 5: Angular frontend (done)
+**Done**
+- Angular 22.2.4, standalone components and signals, Angular Material 3, RxJS, strict TypeScript (no `any`, ESLint enforced),
+  six pages (search, company, compare, screener, pipeline status, API at /developers), generated API types only
+  (`make contract`), interceptor (X-API-Key + Problem Details to a snackbar, incl. the 429 retry time), own Chart.js wrapper,
+  CSV export, as-of date picker, restatement history dialog, loading/empty/error states on every page.
+- Bugs found by running things: springdoc camelCase vs snake_case JSON (D-031), `/api` route collision (D-032), axe
+  label-content-name-mismatch and page overflow (D-034), a cached response bypassing a Cypress stub (D-033).
 
-**Left (next session, in order)**
-1. Fix the stubbed-429 e2e test (it passed on one run, failed on the last: the snackbar text was not found; investigate
-   timing or a second error replacing it).
-2. Screenshots of each page (and the Airflow UI) into docs/screenshots/; `make contract` target with git diff check.
-3. Record decisions: D-030 Cypress 15.21.1 (cypress-axe 1.7.0 peers only up to 15), D-031 separate contract tool package
-   (openapi-typescript 7.13.0 peers TypeScript 5), D-032 `/developers` route, D-033 e2e API runs with SECFIN_RATE_ANON=2000.
-4. Phase 6 (Dockerfiles api/web, compose api+web, make dev/test/lint/e2e, ci.yml, deploy.yml, Gatling, Terraform both
-   stacks + validate/tflint/trivy), BLOCKERS.md 7a/7b steps, Phase 8 (README, make results/readme/bullets, final review
-   subagent, DONE.md).
+**Check output**
+- `make lint-web`: "All files pass linting", `tsc` clean.
+- `make test-web`: 5 files, 13 tests passed.
+- `make e2e-dev` (Cypress 15.21.1 + cypress-axe, ng serve + local API on the full 500-company publish): 8 passing, 0 failing;
+  every page checked with axe, 0 serious or critical violations.
+- Screenshots (`make screenshots`): docs/screenshots/01-search ... 08-api, plus 09-airflow-runs and 10-airflow-dag
+  (the Phase 3 Airflow UI evidence).
+
+**Interview notes (Phase 5)**
+- How debounceTime + distinctUntilChanged + switchMap cancel stale requests (and the unit test that proves it).
+- Why API types are generated, and why the spec had to be fixed to match the JSON.
+- What the as-of picker does end to end (history table, filed <= D).
+
+**Next:** Phase 6: Dockerfiles, compose (api, web), make dev/test/lint/e2e, CI/deploy workflows, Gatling, Terraform.

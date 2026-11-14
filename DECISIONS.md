@@ -202,3 +202,28 @@ and return a generic detail (the slice test checks that a secret in an exception
 A cursor is base64url(version, kind, sort keys, HMAC-SHA256 first 12 bytes). Without the MAC a modified cursor would decode to
 some other valid position instead of a 400. Production sets `SECFIN_CURSOR_SECRET` (Secrets Manager); without it a random
 key per process is used, so cursors do not survive a restart (documented in the README).
+
+## D-030 Cypress 15.21.1, not 16.x (Phase 5)
+cypress-axe 1.7.0 (its latest release) declares `peerDependencies: cypress ^10 || ... || ^15`. Rather than forcing the peer
+range with `--legacy-peer-deps`, Cypress is pinned to 15.21.1 (2026-08-25, the last 15.x).
+
+## D-031 openapi-typescript runs from its own tool package (Phase 5)
+openapi-typescript 7.13.0 (latest) declares a peer dependency on TypeScript 5; Angular 22.2 requires TypeScript 6.0.
+`web/tools/contract/` has its own package.json and lockfile (openapi-typescript 7.13.0 + TypeScript 5.9.3); the app keeps
+TypeScript 6.0.3. `make contract` exports the spec from the API (OpenApiExportTest), regenerates `schema.d.ts` and fails on a
+diff. `OpenApiSchemaCustomizer` makes the spec match the real JSON (snake_case names, required properties, nullability),
+found because springdoc published camelCase names while the API served snake_case.
+
+## D-032 The API page lives at /developers (Phase 5, bug found by Cypress)
+A SPA route `/api` collided with the `/api` proxy prefix (dev proxy and nginx), so the page returned the backend's 404.
+
+## D-033 e2e runs with a higher anonymous rate limit (Phase 5)
+The e2e flows make many requests from one IP, which would trip the 60/min limit and make the suite flaky. The e2e API runs with
+`SECFIN_RATE_ANON=2000`; the 429 path is tested with a stubbed response (Cypress) and against the real limiter in the
+WebSlice test and the curl walkthrough. The stubbed test uses a company no earlier test opened: responses are cacheable
+(`max-age=60`), and a browser-cached response bypassed the stub (found when the test failed on a warm run).
+
+## D-034 Accessibility fixes found by cypress-axe (Phase 5)
+Value buttons in the company table had an aria-label that did not contain their visible "D"/"R" badge text
+(`label-content-name-mismatch`, serious). The visible badges now stay in the name with screen-reader text " derived" /
+" restated". Grid children got `min-width: 0` so wide tables scroll inside their card instead of widening the page.

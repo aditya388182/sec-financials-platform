@@ -96,12 +96,13 @@ describe('pipeline status and API pages', () => {
 
 describe('errors are shown to the user', () => {
   it('shows a 429 with its retry time (stubbed)', () => {
-    cy.intercept('GET', '/api/v1/companies/AAPL', {
+    // a company no earlier test opened: responses are cacheable (max-age=60), so a cached one would bypass the stub
+    cy.intercept('GET', '/api/v1/companies/NVDA', {
       statusCode: 429,
       headers: { 'content-type': 'application/problem+json', 'retry-after': '30' },
       body: { title: 'Too many requests', status: 429, detail: 'Rate limit of 60 requests per minute exceeded', code: 'RATE_LIMITED', retry_after_seconds: 30 },
     });
-    cy.visit('/company/AAPL');
+    cy.visit('/company/NVDA');
     cy.contains('Rate limit of 60 requests per minute exceeded Try again in 30 s.').should('be.visible');
     cy.contains('This company could not be loaded.');
     cy.a11y();
