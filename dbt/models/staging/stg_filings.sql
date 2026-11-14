@@ -10,3 +10,4 @@ select distinct
     f.primary_document
 from {{ source('raw', 'filings') }} f
 join latest on latest.cik = f.cik and latest.run_date = f.run_date
+where f.cik in (select cik from {{ source('raw', 'universe') }})

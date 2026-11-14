@@ -10,6 +10,10 @@ latest as (
 ),
 excluded as (
     select cik from {{ ref('excluded_companies') }}
+),
+universe as (
+    -- companies that left the universe keep old Parquet partitions; they are no longer served (DECISIONS.md D-043)
+    select cik from {{ source('raw', 'universe') }}
 )
 select distinct
     src.cik,
@@ -28,4 +32,5 @@ select distinct
 from src
 join latest on latest.cik = src.cik and latest.run_date = src.run_date
 where src.cik not in (select cik from excluded)
+  and src.cik in (select cik from universe)
   and src.{{ raw_col('end') }} <= src.filed

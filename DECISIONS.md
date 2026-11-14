@@ -293,3 +293,11 @@ In production this would happen whenever a manual "run pipeline once" lands on t
 Fix: `flatten.write_parquet` merges into an existing date partition (keeps rows of CIKs this run did not extract, replaces
 the rest; output sorted, so reruns stay byte-identical). Regression test:
 `test_second_run_on_the_same_date_merges_instead_of_overwriting`.
+
+## D-043 Only the current universe is served; departed companies are closed in the SCD2 dimension (Phase 8)
+Regenerating the universe dropped Kenvue (D-040). The next Airflow run failed its `dim_company -> stg_companies` relationship
+test: the check-strategy snapshot kept Kenvue as a current company forever, while its rows had disappeared from staging.
+It also showed that a departed company's old Parquet partitions would keep it served indefinitely. Changes: every load writes
+`raw.universe` from `universe.csv`; staging keeps only those CIKs; the snapshot uses `hard_deletes: invalidate`, so a
+departed company's row is closed (valid_to set); the relationship test on `dim_company.cik` applies to current rows only,
+since SCD2 history may outlive staging.

@@ -7,3 +7,5 @@ snapshots:
       unique_key: cik
       strategy: check
       check_cols: [name, ticker, sic]
+      # a company that leaves the universe is closed (valid_to set) instead of staying current forever (D-043)
+      hard_deletes: invalidate

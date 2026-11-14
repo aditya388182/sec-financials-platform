@@ -1,11 +1,11 @@
 {
-  "commit": "6458366e7e69cb3d4cca2dea71c5d74ba66769af",
-  "dirty": true,
-  "generated_at_utc": "2026-11-14T05:33:45+00:00",
+  "commit": "ca8966ce6d163a80707f0d885e6be2d6ff87b5d8",
+  "dirty": false,
+  "generated_at_utc": "2026-11-14T06:34:16+00:00",
   "command": "make dbt-fixture",
   "target": "ci",
   "dbt_version": "1.12.6",
-  "elapsed_seconds": 7.5,
+  "elapsed_seconds": 9.6,
   "models": {
     "success": 23
   },
@@ -38,7 +38,7 @@
       "failures": 1
     }
   ],
-  "wall_seconds": 15.7,
+  "wall_seconds": 20.1,
   "exit_code": 0,
   "snapshot_second_run": {
     "snapshots": {

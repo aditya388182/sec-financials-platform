@@ -57,7 +57,8 @@ models:
     columns:
       - {name: company_sk, data_tests: [unique, not_null]}
       - name: cik
-        data_tests: [not_null, {relationships: {arguments: {to: ref('stg_companies'), field: cik}}}]
+        # current rows only: SCD2 history may keep companies that have since left the universe
+        data_tests: [not_null, {relationships: {arguments: {to: ref('stg_companies'), field: cik}, config: {where: "is_current"}}}]
       - {name: name, data_tests: [not_null]}
       - {name: valid_from, data_tests: [not_null]}
       - {name: is_current, data_tests: [not_null]}

@@ -1,7 +1,7 @@
 {
-  "commit": "0ac9d177f44a5ee56faba03096f9a20e113b69f3",
-  "dirty": true,
-  "generated_at_utc": "2026-11-14T03:19:34+00:00",
+  "commit": "ca8966ce6d163a80707f0d885e6be2d6ff87b5d8",
+  "dirty": false,
+  "generated_at_utc": "2026-11-14T06:34:33+00:00",
   "command": "make publish-test",
   "postgres": "testcontainers postgres:18.6",
   "warehouse": "fixture (ci.duckdb)",
@@ -53,18 +53,18 @@
   },
   "concurrent_reads": {
     "reader_threads": 20,
-    "reads_attempted": 2335,
-    "reads_ok": 2335,
+    "reads_attempted": 2798,
+    "reads_ok": 2798,
     "errors": 0,
     "distinct_versions_seen": 2,
-    "reads_old_version": 1818,
-    "reads_new_version": 517,
+    "reads_old_version": 2306,
+    "reads_new_version": 492,
     "mixed_or_empty_reads": 0,
-    "publish_seconds": 2.718,
-    "swap_seconds": 0.638,
+    "publish_seconds": 4.078,
+    "swap_seconds": 0.711,
     "swap_lock_retries": 0,
-    "read_latency_ms_p50": 24.22,
-    "read_latency_ms_max": 725.13,
+    "read_latency_ms_p50": 26.18,
+    "read_latency_ms_max": 781.23,
     "passed": true
   }
 }

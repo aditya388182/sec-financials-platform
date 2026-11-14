@@ -19,3 +19,4 @@ select
 from ranked
 where rn = 1
   and cik not in (select cik from {{ ref('excluded_companies') }})
+  and cik in (select cik from {{ source('raw', 'universe') }})

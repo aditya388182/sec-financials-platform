@@ -1,11 +1,11 @@
 {
-  "commit": "b92b68cda71ae938c60504a217338f268f14a75d",
+  "commit": "ca8966ce6d163a80707f0d885e6be2d6ff87b5d8",
   "dirty": false,
-  "generated_at_utc": "2026-11-14T05:56:53+00:00",
+  "generated_at_utc": "2026-11-14T06:32:27+00:00",
   "command": "make dbt",
   "target": "duckdb",
   "dbt_version": "1.12.6",
-  "elapsed_seconds": 36.8,
+  "elapsed_seconds": 27.8,
   "models": {
     "success": 23
   },
@@ -38,7 +38,7 @@
       "failures": 217
     }
   ],
-  "wall_seconds": 53.5,
+  "wall_seconds": 34.9,
   "exit_code": 0,
   "snapshot_second_run": {
     "snapshots": {
@@ -52,11 +52,11 @@
       "skipped": 0
     }
   },
-  "snapshot_rows": 500,
-  "snapshot_ciks": 500,
+  "snapshot_rows": 501,
+  "snapshot_ciks": 501,
   "assets_identity": {
-    "pairs": 36507,
-    "within_0_5_pct": 36290,
+    "pairs": 36595,
+    "within_0_5_pct": 36378,
     "pass_rate_pct": 99.41
   },
   "duckdb_path": "dev.duckdb"

@@ -41,12 +41,29 @@ def _sql_path(p: Path) -> str:
     return str(p).replace("'", "''")
 
 
-def load_duckdb(db_path: Path, files: dict[str, list[tuple[dt.date, Path]]], rebuild: bool = False) -> dict[str, int]:
+def universe_rows(universe_csv: Path | None) -> list[tuple[int, str, str]]:
+    """(cik, ticker, name) of the current universe; staging keeps only these companies (DECISIONS.md D-043)."""
+    import csv
+
+    from secfin_pipeline.settings import Settings
+
+    path = universe_csv or Settings.from_env().universe_csv
+    with Path(path).open() as f:
+        return [(int(r["cik"]), r["ticker"], r["name"]) for r in csv.DictReader(f)]
+
+
+def load_duckdb(db_path: Path, files: dict[str, list[tuple[dt.date, Path]]], rebuild: bool = False,
+                universe_csv: Path | None = None) -> dict[str, int]:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(db_path))
     try:
         con.execute("CREATE SCHEMA IF NOT EXISTS raw")
         counts = {}
+        con.execute("BEGIN TRANSACTION")
+        con.execute("CREATE OR REPLACE TABLE raw.universe (cik INTEGER, ticker VARCHAR, name VARCHAR)")
+        con.executemany("INSERT INTO raw.universe VALUES (?, ?, ?)", universe_rows(universe_csv))
+        con.execute("COMMIT")
+        counts["universe"] = con.execute("SELECT count(*) FROM raw.universe").fetchone()[0]
         for table in TABLES:
             con.execute("BEGIN TRANSACTION")
             if rebuild:
@@ -132,6 +149,8 @@ def load_snowflake(files: dict[str, list[tuple[dt.date, Path]]], suspend: bool =
     try:
         cur = conn.cursor()
         cur.execute("CREATE SCHEMA IF NOT EXISTS RAW")
+        cur.execute("CREATE OR REPLACE TABLE RAW.UNIVERSE (CIK NUMBER(10,0), TICKER VARCHAR, NAME VARCHAR)")
+        cur.executemany("INSERT INTO RAW.UNIVERSE (CIK, TICKER, NAME) VALUES (%s, %s, %s)", universe_rows(None))
         for table in TABLES:
             cols = ", ".join(f"{f.name.upper()} {_SF_TYPES[_DUCK_TYPES[str(f.type)]]}" for f in SCHEMAS[table])
             cur.execute(f"CREATE TABLE IF NOT EXISTS RAW.{table.upper()} ({cols})")

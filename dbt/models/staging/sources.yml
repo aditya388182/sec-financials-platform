@@ -19,3 +19,9 @@ sources:
           - {name: cik, data_tests: [not_null]}
       - name: former_names
       - name: filings
+      - name: universe
+        description: The current universe (pipeline/universe/universe.csv), reloaded on every load. Staging keeps only these CIKs.
+        loaded_at_field: null
+        freshness: null
+        columns:
+          - {name: cik, data_tests: [unique, not_null]}

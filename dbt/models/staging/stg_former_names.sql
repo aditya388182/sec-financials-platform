@@ -10,3 +10,4 @@ select distinct
 from {{ source('raw', 'former_names') }} f
 join latest on latest.cik = f.cik and latest.run_date = f.run_date
 where f.name is not null and f.to_date is not null
+  and f.cik in (select cik from {{ source('raw', 'universe') }})
