@@ -1,0 +1,13 @@
+# After the first `terraform apply` of the bootstrap stack:
+#   cp backend.tf.after-apply backend.tf
+#   edit bucket below to the `state_bucket` output
+#   terraform init -migrate-state
+terraform {
+  backend "s3" {
+    bucket       = "REPLACE_WITH_state_bucket_OUTPUT"
+    key          = "bootstrap/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}

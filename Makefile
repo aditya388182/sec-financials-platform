@@ -131,21 +131,93 @@ contract: ## Regenerate api/openapi.json and web/src/app/api/schema.d.ts; fails 
 	git diff --exit-code -- api/openapi.json web/src/app/api/schema.d.ts
 
 test-web: ## Angular unit tests (Vitest via the Angular CLI)
-	cd web && npx ng test --watch=false
+	mkdir -p reports && cd web && set -o pipefail && npx ng test --watch=false 2>&1 | tee ../reports/web-unit.log
 
 lint-web: ## angular-eslint + strict type check
 	cd web && npx ng lint && npm run typecheck
 
 e2e-dev: ## Cypress + cypress-axe against ng serve (127.0.0.1:4200) and a local API
-	cd web && npx cypress run --browser electron
+	mkdir -p reports && cd web && npx cypress run --browser electron --reporter junit --reporter-options 'mochaFile=../reports/cypress-[hash].xml'
 
 screenshots: ## Page and Airflow screenshots -> docs/screenshots/ (app, API and Airflow must be running)
 	./scripts/screenshots.sh
 
+# ---------------------------------------------------------------- containers
+E2E := docker compose -f $(ROOT)/deploy/compose.e2e.yml
+.PHONY: images dev dev-down e2e e2e-up e2e-down
+images: images-pipeline ## Build all three images (api, web, pipeline) for linux/amd64
+	docker build -t secfin-api:dev api
+	docker build -t secfin-web:dev web
+
+dev: images ## Compose stack with the fixture published: web on 127.0.0.1:8081, API on 127.0.0.1:8080
+	$(DCOMPOSE) up -d --wait postgres moto
+	$(DCOMPOSE) run --rm migrate
+	$(DCOMPOSE) run --rm seed
+	$(DCOMPOSE) up -d --wait api web
+	@echo "web: http://127.0.0.1:8081  api: http://127.0.0.1:8080/api/docs"
+
+dev-down: ## Stop the compose stack (volumes are kept)
+	$(DCOMPOSE) --profile airflow down
+
+e2e-up: ## Start the e2e stack (fixture data) with web on 127.0.0.1:8082
+	$(E2E) up -d --wait web
+
+e2e-down: ## Remove the e2e stack
+	$(E2E) down -v
+
+e2e: images ## Cypress + cypress-axe against the e2e compose stack
+	$(E2E) up -d --wait web
+	mkdir -p reports && cd web && CYPRESS_BASE_URL=http://127.0.0.1:8082 npx cypress run --browser electron --reporter junit --reporter-options 'mochaFile=../reports/cypress-[hash].xml'; rc=$$?; cd $(ROOT) && $(E2E) down -v; exit $$rc
+
+LOAD_RATE ?= 30
+LOAD_SECONDS ?= 60
+.PHONY: load
+load: images ## Gatling (Java DSL) against the e2e stack, labelled local -> results/api_latency.json
+	SECFIN_RATE_ANON=100000000 $(E2E) up -d --wait web
+	cd api && ./mvnw -B -q -Pload gatling:test -DbaseUrl=http://127.0.0.1:8082 -Drate=$(LOAD_RATE) -Dseconds=$(LOAD_SECONDS) | tee target/gatling-console.log
+	$(UVRUN) python scripts/load_result.py api/target/gatling-console.log $(LOAD_RATE) $(LOAD_SECONDS) http://127.0.0.1:8082
+	$(E2E) down -v
+
+# ---------------------------------------------------------------- Snowflake (Phase 7a; needs SNOWFLAKE_* in .env)
+SFRUN := $(ENV) uv run --project $(ROOT)/pipeline --frozen --extra snowflake
+.PHONY: snowflake-load snowflake-dbt adapter-diff snowflake-cost
+snowflake-load: ## Load every Parquet file in the lake into SECFIN.RAW (PUT + COPY INTO ... MATCH_BY_COLUMN_NAME)
+	WAREHOUSE=snowflake $(SFRUN) secfin load --rebuild
+
+snowflake-dbt: dbt-venv ## dbt build on Snowflake (same project, target snowflake) -> results/dbt_snowflake.json
+	WAREHOUSE=snowflake DBT_TARGET=snowflake $(SFRUN) secfin dbt --result-name dbt_snowflake --result-command "make snowflake-dbt"
+
+adapter-diff: ## Snowflake vs DuckDB marts (row counts and sums) -> results/adapter_diff.json
+	$(SFRUN) python scripts/adapter_diff.py
+
+snowflake-cost: ## Credits used, from ACCOUNT_USAGE -> results/snowflake_cost.json
+	$(SFRUN) python scripts/snowflake_cost.py
+
+# ---------------------------------------------------------------- Terraform
+.PHONY: infra-validate infra-up infra-down
+infra-validate: ## terraform fmt/validate (both stacks), tflint, trivy -> docs/infra_validate.txt (no AWS calls)
+	./scripts/infra_validate.sh | tee docs/infra_validate.txt
+
+infra-up: ## FOR THE OWNER ONLY: apply the app stack (IMAGE_TAG=<sha>); needs your AWS login and infra/app/terraform.tfvars
+	cd infra/app && terraform init -backend-config=backend.hcl && terraform apply -var image_tag=$(IMAGE_TAG)
+
+infra-down: ## FOR THE OWNER ONLY: destroy the app stack (bootstrap stack and data bucket stay)
+	cd infra/app && terraform destroy -var image_tag=$(IMAGE_TAG)
+
+# ---------------------------------------------------------------- aggregate
+.PHONY: tests-json
+tests-json: ## results/tests.json from the suites' reports (run make test and make e2e first)
+	$(UVRUN) python scripts/tests_result.py
+
+.PHONY: test lint
+test: dbt-fixture test-pipeline test-api test-web ## All test suites except e2e, load and live (dbt fixture build, pytest, mvnw verify, ng test)
+
+lint: lint-pipeline lint-web infra-validate ## ruff, angular-eslint + tsc, terraform fmt/validate/tflint/trivy
+
 # ---------------------------------------------------------------- tests
 .PHONY: test-pipeline test-live lint-pipeline
 test-pipeline: ## pytest for the pipeline (recorded SEC fixtures, moto, Testcontainers Postgres)
-	cd pipeline && uv run --frozen pytest -q
+	mkdir -p reports && cd pipeline && uv run --frozen pytest -q --junitxml=../reports/pytest.xml
 
 test-live: ## Live SEC contract tests (marker `live`; needs SEC_USER_AGENT)
 	cd pipeline && $(ENV) uv run --frozen pytest -m live -q

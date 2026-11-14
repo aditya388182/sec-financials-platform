@@ -8,6 +8,28 @@ DAG_ID=sec_financials_daily
 LOGICAL_DATE="${1:-${LOGICAL_DATE:-$(date -u +%Y-%m-%d)}}"
 CONF="${DAG_CONF:-{\}}"
 
+# On Fargate the task gets PGHOST/PGUSER/PGPASSWORD (RDS-managed secret) instead of DSNs: build both connection strings
+# (password URL-encoded) and create the Airflow metadata database on the first run. Locally the DSNs come from compose.
+if [[ -n "${PGHOST:-}" && -z "${SECFIN_PG_DSN:-}" ]]; then
+  eval "$(python3 - <<'PY'
+import os, urllib.parse
+u = urllib.parse.quote(os.environ["PGUSER"], safe="")
+p = urllib.parse.quote(os.environ["PGPASSWORD"], safe="")
+h = os.environ["PGHOST"]
+ssl = os.environ.get("PGSSLMODE", "require")
+print(f"export SECFIN_PG_DSN='postgresql://{u}:{p}@{h}:5432/secfin?sslmode={ssl}'")
+print(f"export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN='postgresql+psycopg2://{u}:{p}@{h}:5432/airflow?sslmode={ssl}'")
+PY
+)"
+  python3 - <<'PY'
+import os, psycopg
+with psycopg.connect(os.environ["SECFIN_PG_DSN"], autocommit=True) as c:
+    if not c.execute("select 1 from pg_database where datname = 'airflow'").fetchone():
+        c.execute("create database airflow")
+        print("run_once: created database airflow")
+PY
+fi
+
 echo "run_once: migrating Airflow metadata DB"
 airflow db migrate >/dev/null
 

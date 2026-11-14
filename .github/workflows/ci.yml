@@ -1,0 +1,188 @@
+# CI on every push and pull request (SPEC 12.2), plus a nightly live SEC contract test.
+# Actions are pinned by commit SHA (tag in the comment).
+name: ci
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 5 * * *" # nightly: live SEC contract test
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pipeline:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.6"
+      - name: Python and dependencies
+        run: |
+          uv python install 3.12.16
+          cd pipeline && uv sync --frozen
+      - name: ruff
+        run: cd pipeline && uv run --frozen ruff check src tests ../scripts ../airflow
+      - name: dbt venv
+        run: |
+          uv venv --python 3.12.16 dbt/.venv
+          VIRTUAL_ENV=dbt/.venv uv pip install -r dbt/requirements.lock
+      - name: dbt build on the committed fixture (DuckDB)
+        run: make dbt-fixture
+      - name: pytest (recorded SEC fixtures, moto, Testcontainers Postgres)
+        run: cd pipeline && uv run --frozen pytest -q
+
+  api:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "21.0.13+9"
+          cache: maven
+      - name: ./mvnw verify (JUnit, Testcontainers, jqwik, ArchUnit, JaCoCo)
+        run: cd api && ./mvnw -B verify
+      - name: JaCoCo report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jacoco
+          path: api/target/site/jacoco/
+          if-no-files-found: ignore
+
+  web:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.1"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            web/tools/contract/package-lock.json
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "21.0.13+9"
+          cache: maven
+      - name: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: "0"
+        run: cd web && npm ci --no-audit --no-fund && npm --prefix tools/contract ci --no-audit --no-fund
+      - name: lint and type check
+        run: cd web && npx ng lint && npm run typecheck
+      - name: unit tests
+        run: cd web && npx ng test --watch=false
+      - name: production build
+        run: cd web && npx ng build --configuration production
+      - name: contract (OpenAPI -> TypeScript types) has no diff
+        run: make contract
+
+  e2e:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.1"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: build images
+        run: |
+          docker build -f airflow/Dockerfile -t secfin-pipeline:dev --build-arg GIT_COMMIT=${{ github.sha }} .
+          docker build -t secfin-api:dev api
+          docker build -t secfin-web:dev web
+      - name: compose stack with the fixture
+        run: docker compose -f deploy/compose.e2e.yml up -d --wait web
+      - name: Cypress + cypress-axe
+        run: |
+          cd web && npm ci --no-audit --no-fund
+          sudo apt-get install -y -qq xvfb libgtk-3-0t64 libgbm-dev libnss3 libasound2t64 libxtst6 >/dev/null
+          CYPRESS_BASE_URL=http://127.0.0.1:8082 npx cypress run --browser electron
+      - name: screenshots and logs on failure
+        if: failure()
+        run: docker compose -f deploy/compose.e2e.yml logs > e2e-compose.log 2>&1 || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: e2e-failure
+          path: |
+            web/cypress/screenshots/
+            web/cypress/videos/
+            e2e-compose.log
+          if-no-files-found: ignore
+
+  infra:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.1"
+          terraform_wrapper: false
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.65.0
+      - name: trivy
+        run: |
+          curl -fsSL -o trivy.tgz https://github.com/aquasecurity/trivy/releases/download/v0.76.1/trivy_0.76.1_Linux-64bit.tar.gz
+          curl -fsSL https://github.com/aquasecurity/trivy/releases/download/v0.76.1/trivy_0.76.1_checksums.txt \
+            | grep " trivy_0.76.1_Linux-64bit.tar.gz$" | sed 's/trivy_0.76.1_Linux-64bit.tar.gz/trivy.tgz/' | sha256sum -c
+          tar -xzf trivy.tgz trivy && sudo install -m 0755 trivy /usr/local/bin/trivy
+      - name: fmt, validate (both stacks), tflint, trivy
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # tflint downloads its AWS ruleset
+        run: ./scripts/infra_validate.sh
+
+  images:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: api (linux/amd64)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with: {context: api, platforms: linux/amd64, push: false}
+      - name: web (linux/amd64)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with: {context: web, platforms: linux/amd64, push: false}
+      - name: pipeline (linux/amd64)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with: {context: ., file: airflow/Dockerfile, platforms: linux/amd64, push: false}
+
+  live-contract:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.6"
+      - name: live SEC contract test (marker live)
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: |
+          uv python install 3.12.16
+          cd pipeline && uv sync --frozen && uv run --frozen pytest -m live -q

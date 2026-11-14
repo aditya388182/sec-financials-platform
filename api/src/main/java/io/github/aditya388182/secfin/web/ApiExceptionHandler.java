@@ -115,7 +115,8 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ProblemDetail> unexpected(Exception e, HttpServletRequest req) {
-        log.error("unhandled error on {}: {}", req.getRequestURI(), e.toString());
+        // Class only: exception messages can carry connection strings or user input (D-027).
+        log.error("unhandled error on {}: {}", req.getRequestURI(), e.getClass().getName());
         return respond(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Internal error",
                 "Something went wrong. Quote the request id when reporting it.", req);
     }

@@ -1,0 +1,46 @@
+## terraform fmt -check
+ok
+## terraform validate (bootstrap)
+Success! The configuration is valid.
+
+## terraform validate (app)
+Success! The configuration is valid.
+
+## tflint (recommended preset + tflint-ruleset-aws 0.50.0)
+ok: bootstrap
+ok: app
+ok: modules/alb
+ok: modules/ecs_web
+ok: modules/network
+ok: modules/pipeline_schedule
+ok: modules/rds
+## trivy config (justified exceptions are #trivy:ignore comments next to each resource)
+
+Report Summary
+
+┌───────────────────────────────────┬───────────┬───────────────────┐
+│              Target               │   Type    │ Misconfigurations │
+├───────────────────────────────────┼───────────┼───────────────────┤
+│ app                               │ terraform │         0         │
+├───────────────────────────────────┼───────────┼───────────────────┤
+│ app/main.tf                       │ terraform │         0         │
+├───────────────────────────────────┼───────────┼───────────────────┤
+│ bootstrap                         │ terraform │         0         │
+├───────────────────────────────────┼───────────┼───────────────────┤
+│ bootstrap/main.tf                 │ terraform │         0         │
+├───────────────────────────────────┼───────────┼───────────────────┤
+│ modules/alb/main.tf               │ terraform │         0         │
+├───────────────────────────────────┼───────────┼───────────────────┤
+│ modules/ecs_web/main.tf           │ terraform │         0         │
+├───────────────────────────────────┼───────────┼───────────────────┤
+│ modules/network/main.tf           │ terraform │         0         │
+├───────────────────────────────────┼───────────┼───────────────────┤
+│ modules/pipeline_schedule/main.tf │ terraform │         0         │
+├───────────────────────────────────┼───────────┼───────────────────┤
+│ modules/rds/main.tf               │ terraform │         0         │
+└───────────────────────────────────┴───────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+ok: 0 failures

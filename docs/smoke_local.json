@@ -1,0 +1,46 @@
+{
+  "commit": "6458366e7e69cb3d4cca2dea71c5d74ba66769af",
+  "dirty": true,
+  "generated_at_utc": "2026-11-14T05:29:56+00:00",
+  "command": "python scripts/smoke_test.py http://127.0.0.1:8081 local-compose",
+  "label": "local-compose",
+  "base_url": "http://127.0.0.1:8081",
+  "passed": true,
+  "checks": [
+    {
+      "check": "readiness",
+      "ok": true,
+      "status": 200,
+      "ms": 41.6
+    },
+    {
+      "check": "company search",
+      "ok": true,
+      "status": 200,
+      "ms": 5.0,
+      "data_version": "2"
+    },
+    {
+      "check": "financials",
+      "ok": true,
+      "status": 200,
+      "ms": 5.4,
+      "points": 20
+    },
+    {
+      "check": "etag 304",
+      "ok": true,
+      "status": 304,
+      "etag": "\"2-a906209149e0fee1\"",
+      "ms": 3.3
+    },
+    {
+      "check": "429 after a burst",
+      "ok": true,
+      "limit_per_minute": "60",
+      "after_requests": 58,
+      "retry_after": "1",
+      "code": "RATE_LIMITED"
+    }
+  ]
+}

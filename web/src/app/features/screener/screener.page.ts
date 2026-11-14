@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import type { Metric, ScreenerItem } from '../../api/types';
 import { ApiService } from '../../core/api.service';
@@ -80,6 +80,8 @@ export class ScreenerPage {
   protected readonly loading = signal(false);
   protected readonly error = signal(false);
   private unit: string | null = 'USD';
+  /** Page size: 20, or ?limit=1..50 (the e2e suite pages through the 5-company fixture with ?limit=2). */
+  private readonly pageSize = Math.min(50, Math.max(1, Number(inject(ActivatedRoute).snapshot.queryParamMap.get('limit')) || 20));
 
   protected readonly metricList = toSignal(this.api.metrics().pipe(catchError(() => of<Metric[]>([]))), { initialValue: [] as Metric[] });
 
@@ -105,7 +107,7 @@ export class ScreenerPage {
   private fetch(cursor: string | null): void {
     this.loading.set(true);
     this.error.set(false);
-    this.api.screener({ metric: this.metric(), min: this.min(), max: this.max(), sic2: this.sic2() || null, limit: 20, cursor })
+    this.api.screener({ metric: this.metric(), min: this.min(), max: this.max(), sic2: this.sic2() || null, limit: this.pageSize, cursor })
       .subscribe({
         next: page => {
           this.unit = page.unit;

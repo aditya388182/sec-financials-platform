@@ -143,7 +143,7 @@ def test_kill_inside_swap_transaction_rolls_back(pg_dsn, warehouses, published_a
 
 
 def test_concurrent_reads_see_old_or_new_never_mixed(pg_dsn, warehouses, published_a):
-    a, b = warehouses
+    _, b = warehouses
     old = _state(pg_dsn)[0]
     stop = threading.Event()
     seen: list[tuple] = []

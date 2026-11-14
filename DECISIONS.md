@@ -227,3 +227,38 @@ WebSlice test and the curl walkthrough. The stubbed test uses a company no earli
 Value buttons in the company table had an aria-label that did not contain their visible "D"/"R" badge text
 (`label-content-name-mismatch`, serious). The visible badges now stay in the name with screen-reader text " derived" /
 " restated". Grid children got `min-width: 0` so wide tables scroll inside their card instead of widening the page.
+
+## D-035 Two containers in one task: nginx listens on 8081 (Phase 6)
+In one Fargate task both containers share a network namespace, so nginx (8081) and the API (8080) need different ports;
+nginx proxies /api to 127.0.0.1:8080 (compose: api:8080). nginx answers /actuator with 404 and exposes exactly one
+readiness passthrough, /readyz, for the ALB target-group health check (SPEC 12.4 "health check on readiness").
+The ECS containers run with read-only root filesystems and small writable volumes (/tmp; nginx's rendered conf.d).
+
+## D-036 Smoke test and its local proof (Phase 6)
+`scripts/smoke_test.py` (standard library only) runs the five SPEC 12.3 checks. It was proven against the local compose
+stack (`docs/smoke_local.json`: all 5 pass, 429 after 58 requests with a 60/min limit because the first checks used 2).
+The run also caught that a stale web image had no /readyz (the check expects "UP", not just 200).
+`results/deploy_smoke.json` is reserved for the real deployment (Phase 7b).
+
+## D-037 Terraform choices (Phase 6)
+- Public subnets do not map public IPs; each ECS task gets one (`assign_public_ip`), which keeps the trivy check for
+  subnets meaningful and matches "no NAT gateway" (SPEC 3, decision 10).
+- Task security groups live in the app root so RDS can reference them without a module cycle.
+- The deploy role can pass only `secfin-*-task` and `secfin-ecs-execution` to ecs-tasks; it can update only the
+  secfin-web service and run only the secfin-pipeline task definition. `ecr:GetAuthorizationToken`,
+  `ecs:RegisterTaskDefinition`/`DescribeTaskDefinition` and `ec2:DescribeSecurityGroups` need `*` (no resource-level support).
+- trivy findings that are deliberate are suppressed next to the resource with the reason (customer-managed KMS keys,
+  public ALB, egress 443 without NAT, 1-day RDS backups per the spec, no deletion protection so the stack can be paused,
+  Container Insights off for cost). trivy's static analysis could not follow `for_each` children keyed on a local map of
+  bucket ids (false "no public access block" findings); the buckets now use one `for_each` resource that the children
+  iterate over, which trivy resolves.
+- Secrets Manager entries are created empty; values are set with the CLI (BLOCKERS.md), never in Terraform or its state.
+
+## D-038 Load test is local, on the fixture, with the limiter raised (Phase 6)
+`make load` runs Gatling against the e2e stack (nginx -> API -> Postgres, 5-company fixture) with the anonymous limit
+raised, so it measures serving latency rather than the limiter; most reads hit the Caffeine cache keyed by data version.
+`results/api_latency.json` is labelled local and says this; it is not an AWS number.
+
+## D-039 Workflows were not run (Phase 6)
+CI and deploy workflows are written with actions pinned by commit SHA and YAML-checked locally; downloading actionlint was
+refused by the session's permission policy, and GitHub runs need a push (BLOCKERS.md B-2 step 4). They have not run.

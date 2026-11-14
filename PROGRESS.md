@@ -171,3 +171,40 @@ If context is lost: re-read this file, then SPEC.md section 15, then continue wi
 - What the as-of picker does end to end (history table, filed <= D).
 
 **Next:** Phase 6: Dockerfiles, compose (api, web), make dev/test/lint/e2e, CI/deploy workflows, Gatling, Terraform.
+
+## Phase 6: containers, CI, load test and Terraform (done; a green CI run needs a push: BLOCKERS B-2)
+**Done**
+- Dockerfiles: `api/Dockerfile` (Maven + cached .m2 -> Temurin JRE 21, uid 10001, readiness healthcheck without curl),
+  `web/Dockerfile` (Node build -> nginx-unprivileged, SPA fallback, /api proxy, security headers incl. CSP, long cache for
+  hashed assets, /readyz), `airflow/Dockerfile` (Phase 3). All base images pinned by digest.
+- Compose: `deploy/compose.dev.yml` (postgres, moto, migrate, seed, api, web, Airflow profile), `deploy/compose.e2e.yml`.
+- Make: dev, dev-down, images, test, lint, e2e, load, infra-validate, tests-json, contract, screenshots, snowflake-*.
+- `.github/workflows/ci.yml` (pipeline, api, web, e2e, infra, images, nightly live contract) and `deploy.yml` (OIDC,
+  ECR push by SHA, task definition revisions, service update, smoke test, run-pipeline-once).
+- Gatling simulation (Java DSL, `api/src/gatling`) and `scripts/load_result.py`.
+- Terraform: `infra/bootstrap` (state/data/log buckets, ECR, OIDC, deploy role, budget) and `infra/app` with modules
+  network, alb, ecs_web, rds, pipeline_schedule. `run_once.sh` builds DSNs from the RDS secret on Fargate (proven locally
+  with only PGHOST/PGUSER/PGPASSWORD: DagRun success).
+- Phase 7a groundwork: `snowflake/setup.sql`, `scripts/adapter_diff.py`, `scripts/snowflake_cost.py` (never run: no account).
+- Bugs found: the smoke test caught a web image without /readyz; a compose edit had duplicated services inside depends_on
+  (YAML error found by running run_once); trivy false positives from for_each over a local map; the API logged exception
+  messages although D-027 said class only (now enforced by a test).
+
+**Check output**
+- `make lint`: ruff "All checks passed!", "All files pass linting.", terraform fmt ok, validate ok (both stacks),
+  tflint ok (7 roots/modules), trivy "0 failures" (`docs/infra_validate.txt`).
+- `make test`: dbt fixture 103 pass / 1 warn, unit tests 5 pass; pytest 26 passed; mvnw verify 38 tests, 0 failures,
+  JaCoCo 92.0%; web 13 passed.
+- `make e2e` (compose stack, nginx + CSP): 8 passing, 0 failing, axe clean.
+- `results/api_latency.json` (local): 1,955 requests, 0 errors, 27.93 rps, p50 6 ms, p95 15 ms, p99 27 ms.
+- `results/tests.json`: every suite present (missing: []).
+- Images build (api, web, pipeline) for linux/amd64.
+
+**Interview notes (Phase 6)**
+- Why nginx and the API share a task, and why the ports differ; why /actuator is not routed.
+- OIDC: the trust policy's `sub` condition (repo + environment), and why no AWS keys exist anywhere.
+- Why no NAT gateway, and what protects the tasks (SG ingress only from the ALB; egress 443).
+- Why a scheduled Fargate task runs `airflow dags test` once a day instead of MWAA.
+
+**Next:** Phase 8 (evidence and finish): README, make results/readme/bullets, regenerate results on a clean commit,
+review subagent against "Done means", DONE.md. Phase 7 is yours (BLOCKERS.md).

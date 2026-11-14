@@ -1,0 +1,127 @@
+# Deploy on push to main after CI passes (SPEC 12.3). AWS access only through GitHub OIDC: the role's trust policy
+# allows only repo:<owner>/sec-financials-platform:environment:production. No AWS keys are stored anywhere.
+# Repository variables: AWS_REGION, AWS_DEPLOY_ROLE_ARN, APP_HOST, DATA_BUCKET.
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_pipeline_once:
+        description: "Run the pipeline task once now (ECS RunTask) instead of deploying"
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write # OIDC token for aws-actions/configure-aws-credentials
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  PROJECT: secfin
+  CLUSTER: secfin
+  SERVICE: secfin-web
+  WEB_FAMILY: secfin-web
+  PIPELINE_FAMILY: secfin-pipeline
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      || (github.event_name == 'workflow_dispatch' && !inputs.run_pipeline_once)
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 45
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: deploy-${{ github.run_id }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd # v2.1.7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: build and push api, web, pipeline (tag = commit SHA)
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          set -euo pipefail
+          docker buildx build --platform linux/amd64 --push -t "$REGISTRY/$PROJECT/api:$SHA" api
+          docker buildx build --platform linux/amd64 --push -t "$REGISTRY/$PROJECT/web:$SHA" web
+          docker buildx build --platform linux/amd64 --push -t "$REGISTRY/$PROJECT/pipeline:$SHA" \
+            --build-arg GIT_COMMIT="$SHA" -f airflow/Dockerfile .
+      - name: register task definitions and update the service
+        id: rollout
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          set -euo pipefail
+          if ! aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
+               --query 'services[?status==`ACTIVE`].serviceName' --output text | grep -q "$SERVICE"; then
+            echo "The app stack is not applied (no ACTIVE service). Images are pushed; apply infra/app with image_tag=$SHA." >> "$GITHUB_STEP_SUMMARY"
+            echo "deployed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          update_family() {  # $1 family, then pairs of container=image
+            local family="$1"; shift
+            aws ecs describe-task-definition --task-definition "$family" --query taskDefinition > td.json
+            local filter='del(.taskDefinitionArn,.revision,.status,.requiresAttributes,.compatibilities,.registeredAt,.registeredBy)'
+            for pair in "$@"; do
+              filter="$filter | (.containerDefinitions[] | select(.name==\"${pair%%=*}\") | .image) = \"${pair#*=}\""
+            done
+            jq "$filter" td.json > td-new.json
+            aws ecs register-task-definition --cli-input-json file://td-new.json --query taskDefinition.taskDefinitionArn --output text
+          }
+          WEB_TD=$(update_family "$WEB_FAMILY" "api=$REGISTRY/$PROJECT/api:$SHA" "nginx=$REGISTRY/$PROJECT/web:$SHA")
+          update_family "$PIPELINE_FAMILY" "pipeline=$REGISTRY/$PROJECT/pipeline:$SHA"
+          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --task-definition "$WEB_TD" >/dev/null
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+          echo "deployed=true" >> "$GITHUB_OUTPUT"
+      - name: smoke test (readiness, search, financials, ETag 304, 429 after a burst)
+        if: steps.rollout.outputs.deployed == 'true'
+        run: python3 scripts/smoke_test.py "https://${{ vars.APP_HOST }}" production
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.rollout.outputs.deployed == 'true'
+        with:
+          name: deploy_smoke
+          path: results/deploy_smoke.json
+          if-no-files-found: warn
+
+  run-pipeline-once:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_pipeline_once
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 90
+    steps:
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: pipeline-${{ github.run_id }}
+      - name: ECS RunTask (one DAG run, then the task exits)
+        run: |
+          set -euo pipefail
+          # Reuse the network settings of the web service (same public subnets; the pipeline SG is looked up by name).
+          SUBNETS=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
+            --query 'services[0].networkConfiguration.awsvpcConfiguration.subnets' --output text | tr '\t' ',')
+          SG=$(aws ec2 describe-security-groups --filters Name=group-name,Values=secfin-pipeline-task \
+            --query 'SecurityGroups[0].GroupId' --output text)
+          TASK=$(aws ecs run-task --cluster "$CLUSTER" --launch-type FARGATE --task-definition "$PIPELINE_FAMILY" \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SG],assignPublicIp=ENABLED}" \
+            --query 'tasks[0].taskArn' --output text)
+          echo "started $TASK"
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK"
+          CODE=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK" --query 'tasks[0].containers[0].exitCode' --output text)
+          echo "exit code $CODE" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$CODE" = "0"

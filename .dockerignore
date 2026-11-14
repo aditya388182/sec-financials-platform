@@ -1,0 +1,9 @@
+**/node_modules/
+**/.venv/
+api/target/
+web/
+data/raw/
+data/lake/
+warehouse/
+infra/
+.git/

@@ -60,14 +60,15 @@ describe('compare', () => {
 
 describe('screener', () => {
   it('pages with "load more" (keyset)', () => {
-    cy.visit('/screener');
-    cy.get('[data-cy=screener-row]').should('have.length', 20);
-    cy.get('[data-cy=screener-row]').first().should('contain', 'AMZN');
+    cy.visit('/screener?limit=2');
+    cy.get('[data-cy=screener-row]').should('have.length', 2);
     cy.get('[data-cy=screener-more]').click();
-    cy.get('[data-cy=screener-row]').should('have.length', 40);
+    cy.get('[data-cy=screener-row]').should('have.length', 4);
     cy.get('[data-cy=screener-row]').then(rows => {
       const tickers = [...rows].map(r => r.querySelector('a')?.textContent);
-      expect(new Set(tickers).size).to.eq(40);
+      expect(new Set(tickers).size).to.eq(4);
+      const values = [...rows].map(r => r.querySelector('td.num')?.textContent ?? '');
+      expect(values.every(v => v.startsWith('$'))).to.eq(true);
     });
     cy.a11y();
   });

@@ -1,0 +1,87 @@
+{
+  "commit": "6458366e7e69cb3d4cca2dea71c5d74ba66769af",
+  "dirty": true,
+  "generated_at_utc": "2026-11-14T05:42:14+00:00",
+  "command": "make tests-json",
+  "suites": {
+    "pipeline_pytest": {
+      "tests": 26,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 26
+    },
+    "dbt_full_universe": {
+      "target": "duckdb",
+      "data_tests": {
+        "pass": 98,
+        "warn": 1,
+        "fail": 0,
+        "error": 0,
+        "skipped": 0
+      },
+      "unit_tests": {
+        "pass": 5,
+        "fail": 0,
+        "error": 0,
+        "skipped": 0
+      },
+      "models": 21,
+      "from": "results/dbt.json"
+    },
+    "dbt_fixture": {
+      "target": "ci",
+      "data_tests": {
+        "pass": 103,
+        "warn": 1,
+        "fail": 0,
+        "error": 0,
+        "skipped": 0
+      },
+      "unit_tests": {
+        "pass": 5,
+        "fail": 0,
+        "error": 0,
+        "skipped": 0
+      },
+      "models": 23,
+      "from": "results/dbt_fixture.json"
+    },
+    "api_mvn_verify": {
+      "tests": 38,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 38,
+      "by_class": {
+        "ArchitectureTest": 4,
+        "ApiIntegrationTest": 11,
+        "KeysetPagingProperties": 2,
+        "OpenApiExportTest": 1,
+        "ClientIpResolverTest": 6,
+        "CursorCodecTest": 4,
+        "WebSliceTest": 10
+      }
+    },
+    "api_jacoco": {
+      "lines_covered": 665,
+      "lines_total": 723,
+      "line_coverage_pct": 92.0
+    },
+    "web_unit_vitest": {
+      "test_files": 5,
+      "passed": 13,
+      "failures": 0,
+      "tests": 13
+    },
+    "e2e_cypress_axe": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 8
+    }
+  },
+  "missing": [],
+  "note": "live SEC contract tests (marker live) and the load test are reported separately"
+}

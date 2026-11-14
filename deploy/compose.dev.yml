@@ -1,5 +1,5 @@
 # Local stack. Every port is bound to 127.0.0.1.
-#   make dev          postgres, moto, migrate, seed (fixture published), api, web
+#   make dev          postgres, moto, migrate, seed (fixture published), api (127.0.0.1:8080), web (127.0.0.1:8081)
 #   make airflow-up   + airflow-init, airflow-apiserver (UI on 127.0.0.1:8088), airflow-scheduler, airflow-dag-processor
 name: secfin
 
@@ -81,6 +81,29 @@ services:
     restart: "no"
     depends_on:
       migrate: {condition: service_completed_successfully}
+
+  api:
+    image: secfin-api:dev
+    build: {context: ../api}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/secfin
+      SPRING_DATASOURCE_USERNAME: secfin
+      SPRING_DATASOURCE_PASSWORD: secfin
+      SECFIN_CURSOR_SECRET: local-dev-cursor-secret
+      SECFIN_RATE_ANON: ${SECFIN_RATE_ANON:-60}
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  web:
+    image: secfin-web:dev
+    build: {context: ../web}
+    environment:
+      API_UPSTREAM: api:8080
+      NGINX_PORT: "8081"
+    ports: ["127.0.0.1:8081:8081"]
+    depends_on:
+      api: {condition: service_healthy}
 
   airflow-init:
     <<: *pipeline

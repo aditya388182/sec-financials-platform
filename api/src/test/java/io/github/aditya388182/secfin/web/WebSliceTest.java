@@ -112,7 +112,8 @@ class WebSliceTest {
     }
 
     @Test
-    void unexpectedErrorsNeverLeakAStackTrace() throws Exception {
+    @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
+    void unexpectedErrorsNeverLeakAStackTrace(org.springframework.boot.test.system.CapturedOutput output) throws Exception {
         when(metrics.all()).thenThrow(new IllegalStateException("db password is hunter2"));
         mvc.perform(from(get("/api/v1/metrics")))
                 .andExpect(status().isInternalServerError())
@@ -120,6 +121,8 @@ class WebSliceTest {
                 .andExpect(content().string(not(containsString("hunter2"))))
                 .andExpect(content().string(not(containsString("IllegalStateException"))))
                 .andExpect(content().string(not(containsString("at io.github"))));
+        org.assertj.core.api.Assertions.assertThat(output.getAll())
+                .contains("java.lang.IllegalStateException").doesNotContain("hunter2"); // nor in the server log
     }
 
     @Test

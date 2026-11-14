@@ -37,3 +37,5 @@ warehouse/*.tmp
 api/target/gatling/
 # jqwik run cache
 .jqwik-database
+# test reports (inputs of results/tests.json)
+reports/
