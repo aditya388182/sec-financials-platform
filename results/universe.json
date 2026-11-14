@@ -1,0 +1,32 @@
+{
+  "commit": "7b96fd308ead43dff66a9c5fdf1c2bd8d00f934c",
+  "dirty": true,
+  "generated_at_utc": "2026-11-14T02:21:56+00:00",
+  "command": "make universe",
+  "count": 500,
+  "frame": "CY2025",
+  "listed_ciks_nyse_nasdaq": 6033,
+  "frame_rows_per_tag": {
+    "Revenues": 2261,
+    "RevenueFromContractWithCustomerExcludingAssessedTax": 2715,
+    "RevenueFromContractWithCustomerIncludingAssessedTax": 665,
+    "SalesRevenueNet": 0
+  },
+  "revenue_tags_used": {
+    "Revenues": 249,
+    "RevenueFromContractWithCustomerExcludingAssessedTax": 231,
+    "RevenueFromContractWithCustomerIncludingAssessedTax": 20,
+    "SalesRevenueNet": 0
+  },
+  "smallest_revenue_in_universe": "8086400000",
+  "client": {
+    "requests": 5,
+    "retries": 0,
+    "http_429": 0,
+    "bytes_downloaded": 352522,
+    "bytes_decoded": 1386329,
+    "max_requests_in_any_1s_window": 4
+  },
+  "universe_csv": "pipeline/universe/universe.csv",
+  "date": "2026-11-14"
+}

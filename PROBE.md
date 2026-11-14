@@ -152,7 +152,7 @@ Submissions also has `tickers`, `exchanges`, `sic`, `sicDescription`, `stateOfIn
 | companyfacts size (JSON, decoded) | 2.81 MB (TSN) to 4.94 MB (WMT); mean of the five in the evidence file |
 | companyfacts size (gzip on the wire) | 191 KB to 340 KB |
 | submissions size (JSON) | 157 KB to 187 KB; about 21–29 KB gzipped |
-| Highest requests in any 1-second window, whole probe (69 requests) | 8 |
+| Highest requests in any 1-second window, whole probe (69 requests) | 8 (measured from the limiter's schedule; the limiter was later found to allow 9 under thread jitter and was fixed, DECISIONS D-011; the full backfill's figure, measured at send time, is in `results/backfill.json`) |
 
 A full backfill of 500 companies is about 1,000 requests, so a few minutes at 8/s; about 2 GB of JSON
 decoded, about 150 MB gzipped.

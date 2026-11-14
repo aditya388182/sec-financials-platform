@@ -1,0 +1,42 @@
+# Local stack. Every port is bound to 127.0.0.1.
+name: secfin
+services:
+  postgres:
+    image: postgres:18.6-alpine3.24@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+    environment:
+      POSTGRES_USER: secfin
+      POSTGRES_PASSWORD: secfin
+      POSTGRES_DB: secfin
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U secfin -d secfin"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  moto:
+    image: motoserver/moto:5.2.5@sha256:59a1965d845249b04def37a0e2565f9cc6c44543cb89b68e90f28f344b3b0d1a
+    environment:
+      MOTO_PORT: "5000"
+    ports: ["127.0.0.1:5000:5000"]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/moto-api/')\""]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  # Applies the same Flyway migrations the API runs at startup, so the pipeline can run without the API.
+  migrate:
+    image: flyway/flyway:12.4.0-alpine@sha256:b43c3d9b7227687682a9124451ac3dbc9b0003eca65290ad1dcda760345bc680
+    command: ["-url=jdbc:postgresql://postgres:5432/secfin", "-user=secfin", "-password=secfin",
+              "-locations=filesystem:/flyway/sql", "-connectRetries=30", "migrate"]
+    volumes:
+      - ../api/src/main/resources/db/migration:/flyway/sql:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+
+volumes:
+  pgdata:

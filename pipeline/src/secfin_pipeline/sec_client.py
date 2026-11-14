@@ -7,6 +7,7 @@ Retry-After, give up after 5 attempts. The User-Agent is never logged.
 
 from __future__ import annotations
 
+import collections
 import email.utils
 import json
 import logging
@@ -46,10 +47,14 @@ class SecRetriesExhaustedError(SecError):
 
 
 class RateLimiter:
-    """Thread-safe limiter that spaces request starts at least 1/rate seconds apart.
+    """Thread-safe sliding-window limiter over *actual* release times.
 
-    This is a token bucket with capacity 1: with rate r, any half-open window of one
-    second contains at most r request starts, so bursts can never exceed the cap.
+    At most `rate` releases happen inside any window of `window` seconds. The window is 1 s plus a
+    small safety margin (50 ms) that covers the jitter between a release and the moment the request
+    is really sent, so the observed rate at the wire stays at or under the cap.
+
+    (A first version spaced *scheduled* start times 1/rate apart; the timed test showed 9 requests in
+    one second when a sleeping thread woke late. See DECISIONS.md D-011.)
     """
 
     def __init__(
@@ -57,25 +62,28 @@ class RateLimiter:
         rate_per_second: float,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
+        margin: float = 0.05,
     ) -> None:
         if rate_per_second <= 0:
             raise ValueError("rate must be positive")
-        self.interval = 1.0 / rate_per_second
+        self.capacity = max(1, int(rate_per_second))
+        self.window = (self.capacity / rate_per_second) + margin
         self._clock = clock
         self._sleep = sleep
         self._lock = threading.Lock()
-        self._next = 0.0
+        self._released: collections.deque[float] = collections.deque()
 
     def acquire(self) -> float:
-        """Block until a request may start; returns the start time used."""
-        with self._lock:
-            now = self._clock()
-            start = max(now, self._next)
-            self._next = start + self.interval
-        wait = start - now
-        if wait > 0:
-            self._sleep(wait)
-        return start
+        """Block until a request may start; returns the release time."""
+        with self._lock:  # held while waiting, so threads are released one by one in arrival order
+            while True:
+                now = self._clock()
+                while self._released and now - self._released[0] >= self.window:
+                    self._released.popleft()
+                if len(self._released) < self.capacity:
+                    self._released.append(now)
+                    return now
+                self._sleep(self._released[0] + self.window - now)
 
 
 @dataclass
@@ -187,7 +195,8 @@ class SecClient:
         path = urlsplit(url).path
         last_error = ""
         for attempt in range(1, self.max_attempts + 1):
-            started = self.limiter.acquire()
+            self.limiter.acquire()
+            started = self._clock()  # observed send time, measured after the limiter released us
             with self.stats._lock:
                 self.stats.requests += 1
                 self.stats.start_times.append(started)

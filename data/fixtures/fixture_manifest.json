@@ -1,0 +1,16 @@
+{
+  "source_run_date": "2026-11-14",
+  "ciks": {
+    "320193": "AAPL",
+    "789019": "MSFT",
+    "104169": "WMT",
+    "1326801": "META",
+    "100493": "TSN"
+  },
+  "rows": {
+    "facts": 15102,
+    "companies": 5,
+    "former_names": 7,
+    "filings": 143
+  }
+}

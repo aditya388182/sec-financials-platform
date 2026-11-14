@@ -60,3 +60,31 @@ The spec allows a temporary SQL file in Phase 1 or the Flyway module from the st
 now in `api/src/main/resources/db/migration` (the final location). Pipeline tests apply them in version order to a
 throwaway Postgres; compose runs them with the official Flyway CLI image (`migrate` service), and the API runs the same
 files at startup. One source of truth from day one, nothing to move later.
+
+## D-011 Rate limiter: sliding window over actual release times (Phase 1, bug found by a test)
+The first limiter spaced *scheduled* start times 125 ms apart (a token bucket of capacity 1). The timed test
+(`test_rate_limiter_timed_never_exceeds_8_per_second`, 8 threads, 48 requests, timestamps taken in the transport)
+failed with **9 requests in one second**: when a sleeping thread wakes late, the gap to the next thread shrinks, so
+scheduled spacing does not bound actual spacing. The limiter now keeps the last 8 *actual* release times and lets a
+request go only when the oldest is at least 1.05 s old (1 s + 50 ms margin for release-to-send jitter). The observed
+rate in `results/backfill.json` is measured at send time, not from the limiter's schedule. The Phase 0 probe ran on
+the old limiter, so its "8 in any second" figure was measured from scheduled times; the backfill was rerun with the
+fixed limiter and its figure is the trustworthy one.
+
+## D-012 Raw layout for submissions, ticker choice, filings scope (Phase 1)
+- companyfacts: `raw/date=D/CIK##########.json.gz` exactly as the spec says; submissions (needed for companies,
+  former names and filings) go to `raw/date=D/submissions/CIK##########.json.gz`. Gzip uses `mtime=0` so reruns write
+  identical bytes.
+- `companies.ticker`/`exchange` = first entry of submissions `tickers`/`exchanges` (scalar columns added beside the
+  `tickers[]`/`exchanges[]` lists so dbt never touches array types, which differ between DuckDB and Snowflake);
+  the universe CSV ticker is the fallback when SEC lists none.
+- `filings` keeps only 10-K, 10-Q, 10-K/A, 10-Q/A from `filings.recent` (filing links are built from the fact's
+  accession, so older pages are not needed).
+- Universe ticker for a CIK with several share classes = its first NYSE/Nasdaq row in SEC's file order.
+- Values with more than 6 decimal places would be rounded (half-even) to fit DECIMAL(38,6) and counted
+  (`values_rounded_to_6dp`); the backfill found 0.
+
+## D-013 Fixture companies (Phase 1)
+`data/fixtures/*.parquet` = the five probe companies (AAPL, MSFT, WMT, META, TSN) cut from the real 2026-11-14
+backfill Parquet (`make fixture`). They cover every special test: 52/53-week (AAPL), June and January year ends (MSFT,
+WMT), the rename (META) and the 10-K/A (TSN). `pipeline/fixtures/sec/` holds their recorded raw responses for respx.

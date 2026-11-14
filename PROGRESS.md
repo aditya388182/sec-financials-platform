@@ -31,3 +31,30 @@ If context is lost: re-read this file, then SPEC.md section 15, then continue wi
 - Why `Revenues` beats the ASC 606 tag (WMT total revenues vs net sales).
 
 **Next:** Phase 1: SEC client tests, universe, extract, flatten, backfill, fixture.
+
+## Phase 1: SEC client, universe, extract and flatten (done)
+**Done**
+- `secfin_pipeline`: `sec_client` (httpx, gzip, 8/s sliding-window limiter shared by threads, Retry-After, 5 attempts,
+  JSON request logs without the User-Agent), `universe`, `extract` (detect + companyfacts, hash skip), `flatten`
+  (pyarrow, DECIMAL(38,6)), `storage` (moto/S3 + local mirror), `state` (Flyway-owned tables), `steps`, `cli`.
+- Flyway migration `V1__pipeline_state.sql` (filing_state, runs) in the API's migration folder; compose runs it with the
+  Flyway CLI image (D-010).
+- `make universe` → 500 companies, frame CY2025. Full backfill → moto S3 + local Parquet. Fixture built from it.
+- **Bug found by running the tests:** the first rate limiter let 9 requests through in one second under thread jitter
+  (D-011). Fixed and the backfill rerun.
+
+**Check output**
+- `make test-pipeline`: `20 passed, 2 deselected` (the 2 deselected are the `live` tests; `make test-live`: `2 passed`).
+- `results/universe.json`: count 500, frame CY2025, revenue tags used: Revenues 249,
+  RevenueFromContractWithCustomerExcludingAssessedTax 231, …IncludingAssessedTax 20, SalesRevenueNet 0.
+- `results/backfill.json`: 500 companies, 1,153,542 fact rows, 18,090 periodic filings seen, 1,000 requests,
+  0 retries, 0 × 429, **max_requests_in_any_1s_window = 8**, wall 195.2 s, 1.84 GB JSON → 127 MB gzip raw → 7.7 MB Parquet.
+
+**Interview notes (Phase 1)**
+- Why a sliding window over actual send times instead of spacing scheduled times (the 9-in-a-second bug).
+- What makes extract idempotent: keys per logical date, deterministic gzip (mtime=0), sorted Parquet output,
+  state moved only in record_run after publish.
+- Hash skip: sha256 of the decoded companyfacts bytes vs `pipeline.filing_state.companyfacts_sha256`.
+- Why values are parsed with `parse_float=Decimal` and stored as DECIMAL(38,6).
+
+**Next:** Phase 2: dbt on DuckDB (load, models, seeds, snapshot, tests, unit tests), coverage, crosscheck.
