@@ -1,0 +1,29 @@
+
+### search
+$ curl 'http://127.0.0.1:8080/api/v1/companies?q=app&limit=3'
+{"items":[{"cik":6951,"ticker":"AMAT","name":"APPLIED MATERIALS INC /DE","exchange":"Nasdaq","sic_description":"Semiconductors & Related Devices"},{"cik":320193,"ticker":"AAPL","name":"Apple Inc.","exchange":"Nasdaq","sic_description":"Electronic Computers"}],"next_cursor":null}
+
+### financials with as_of (TSN net income FY2020, before and after the 10-K/A)
+$ curl '...financials?metrics=net_income&freq=annual&from=2020-10-03&to=2020-10-03&as_of=2020-12-01'
+as_of 2020-12-01 -> 2140000000 10-K restated False
+as_of 2021-03-01 -> 2061000000 10-K/A restated True
+
+### ETag 304
+$ curl -i 'http://127.0.0.1:8080/api/v1/companies/AAPL' ; curl -i -H 'If-None-Match: <etag>' ...
+ETag: "2-cacfb8a511aaf9d0"
+HTTP/1.1 304 
+X-Data-Version: 2
+ETag: "2-cacfb8a511aaf9d0"
+Cache-Control: public, max-age=60
+
+### 429 with Retry-After (burst of 61 anonymous requests from one IP)
+$ for i in $(seq 61); do curl http://127.0.0.1:8080/api/v1/metrics; done
+HTTP/1.1 429 
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 0
+Retry-After: 1
+{"detail":"Rate limit of 60 requests per minute exceeded","instance":"/api/v1/metrics","status":429,"title":"Too many requests","type":"https://github.com/aditya388182/sec-financials-platform/blob/main/docs/problems.md#rate-limited","code":"RATE_LIMITED","request_id":"29a6b6c2-ab50-444f-b784-e3d86ec97cc6","retry_after_seconds":1}
+
+### 400 Problem for a tampered cursor (with an API key, so the anonymous limit above does not apply)
+$ curl 'http://127.0.0.1:8080/api/v1/companies?cursor=AAAAtampered'
+{"detail":"One or more parameters are invalid","instance":"/api/v1/companies","status":400,"title":"Invalid request","type":"https://github.com/aditya388182/sec-financials-platform/blob/main/docs/problems.md#validation-failed","code":"VALIDATION_FAILED","request_id":"8fa25377-84ff-40f8-92dd-14538626919f","errors":[{"field":"cursor","message":"cursor is invalid or was modified; use next_cursor as returned"}]}
