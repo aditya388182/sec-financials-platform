@@ -32,7 +32,7 @@ things on the first run (record them in DECISIONS.md).
    ```
 5. Run, from the repo root:
    ```bash
-   make load && make dbt           # DuckDB from the same Parquet (results/dbt.json)
+   make load-warehouse && make dbt # DuckDB from the same Parquet (results/dbt.json)
    make snowflake-load             # PUT + COPY INTO SECFIN.RAW
    make snowflake-dbt              # same dbt project, target snowflake (results/dbt_snowflake.json)
    make adapter-diff               # results/adapter_diff.json: must match exactly; explain any difference

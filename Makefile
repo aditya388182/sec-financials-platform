@@ -52,11 +52,11 @@ fixture: ## Build the committed 5-company fixture (data/fixtures, pipeline/fixtu
 # ---------------------------------------------------------------- warehouse (DuckDB)
 DBT_VENV := $(ROOT)/dbt/.venv
 export DBT_BIN ?= $(DBT_VENV)/bin/dbt
-.PHONY: dbt-venv load dbt dbt-fixture coverage crosscheck
+.PHONY: dbt-venv load-warehouse dbt dbt-fixture coverage crosscheck
 dbt-venv: ## Create dbt's own virtualenv from dbt/requirements.lock
 	test -x $(DBT_BIN) || (uv venv -q --python 3.12.16 $(DBT_VENV) && VIRTUAL_ENV=$(DBT_VENV) uv pip install -q -r $(ROOT)/dbt/requirements.lock)
 
-load: ## Rebuild warehouse/dev.duckdb raw tables from every Parquet file in the lake
+load-warehouse: ## Rebuild warehouse/dev.duckdb raw tables from every Parquet file in the lake
 	$(ENV) $(UVRUN) secfin load --rebuild
 
 dbt: dbt-venv ## dbt build on DuckDB (full universe) + snapshot rerun -> results/dbt.json
@@ -203,6 +203,30 @@ infra-up: ## FOR THE OWNER ONLY: apply the app stack (IMAGE_TAG=<sha>); needs yo
 
 infra-down: ## FOR THE OWNER ONLY: destroy the app stack (bootstrap stack and data bucket stay)
 	cd infra/app && terraform destroy -var image_tag=$(IMAGE_TAG)
+
+# ---------------------------------------------------------------- evidence
+.PHONY: readme bullets gif results
+readme: ## Numbers table in README.md from results/*.json
+	$(UVRUN) python scripts/evidence.py readme
+
+bullets: ## The three resume bullets with numbers from results/*.json (MISSING for absent keys)
+	@$(UVRUN) python scripts/evidence.py bullets
+
+gif: ## docs/demo.gif (search -> company -> as-of) from Cypress frames; needs the app on CYPRESS_BASE_URL or ng serve
+	cd web && npx cypress run --browser electron --config 'specPattern=cypress/shots/gif.cy.ts,retries=0'
+	uv run --no-project --with pillow==13.0.0 python scripts/make_gif.py
+
+# Regenerates every result except universe.json (the universe is regenerated only on purpose: make universe).
+# Needs a clean working tree so each results/*.json records a commit that contains the code that produced it.
+results: ## Regenerate every result on a clean commit (backfill, dbt, coverage, crosscheck, publish proofs, tests, e2e, load)
+	@git diff --quiet && git diff --cached --quiet || (echo "commit or stash your changes first" && exit 1)
+	$(MAKE) backfill-extract DATE=$(DATE)
+	$(MAKE) load-warehouse dbt coverage crosscheck
+	$(MAKE) publish
+	$(MAKE) publish-test
+	$(MAKE) airflow-run-json
+	$(MAKE) test e2e load
+	$(MAKE) tests-json readme
 
 # ---------------------------------------------------------------- aggregate
 .PHONY: tests-json

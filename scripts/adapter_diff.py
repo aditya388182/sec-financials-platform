@@ -2,7 +2,7 @@
 same Parquet: row counts and sums of numeric columns per mart (the publisher's checksum definitions). They must match
 exactly; any difference is listed with both values so it can be explained (e.g. float rounding in margins).
 
-Prerequisites: `make load` + `make dbt` (DuckDB) and the Snowflake load + dbt build for the same run date.
+Prerequisites: `make load-warehouse` + `make dbt` (DuckDB) and the Snowflake load + dbt build for the same run date.
 Run: WAREHOUSE=snowflake make adapter-diff   (reads Snowflake through env-provided key-pair credentials)
 """
 
