@@ -1,0 +1,29 @@
+.env
+*.p8
+*.pem
+.snowflake/
+warehouse/*.duckdb
+data/raw/
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+# Java
+api/target/
+# Node / Angular / Cypress
+node_modules/
+web/dist/
+web/.angular/
+web/cypress/videos/
+web/cypress/screenshots/
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
