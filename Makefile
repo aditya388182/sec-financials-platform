@@ -72,6 +72,53 @@ coverage: ## Coverage report from the marts -> results/coverage.json
 crosscheck: ## Compare a seeded sample of 100 values with SEC frames (live, <= 8 req/s) -> results/crosscheck.json
 	$(ENV) $(UVRUN) secfin crosscheck
 
+# ---------------------------------------------------------------- serving, publish, Airflow (compose)
+DCOMPOSE := $(ENV) $(COMPOSE)
+CONF ?= {}
+# --logical-date only when DATE is given on the command line (it must be in the past); otherwise Airflow uses now.
+LOGICAL = $(if $(filter command line,$(origin DATE)),--logical-date $(DATE)T06:00:00+00:00,)
+.PHONY: publish publish-test images-pipeline airflow-up airflow-down run-once backfill run-daily airflow-run-json
+publish: ## Atomic publish of warehouse/dev.duckdb marts to the compose Postgres
+	$(ENV) $(UVRUN) secfin publish --dbt-summary results/dbt.json --coverage results/coverage.json
+
+publish-test: dbt-fixture ## Kill-mid-publish, kill-in-swap and concurrent-read proofs -> results/publish_test.json
+	cd pipeline && RESULTS_PUBLISH_TEST=1 uv run --frozen pytest -q tests/test_publish_proofs.py
+
+images-pipeline: ## Build the pipeline (Airflow) image
+	docker build -f airflow/Dockerfile -t secfin-pipeline:dev --build-arg GIT_COMMIT=$$(git rev-parse HEAD) .
+
+airflow-up: images-pipeline ## Airflow api-server (UI 127.0.0.1:8088), scheduler, dag-processor (LocalExecutor) in compose
+	$(DCOMPOSE) --profile airflow up -d --wait postgres moto airflow-apiserver airflow-scheduler airflow-dag-processor
+
+airflow-down: ## Stop the Airflow services
+	$(DCOMPOSE) --profile airflow stop airflow-apiserver airflow-scheduler airflow-dag-processor
+
+run-once: ## Production entrypoint locally: run_once.sh in the pipeline image (DATE=..., CONF='{"backfill": true}')
+	$(DCOMPOSE) --profile airflow run --rm -e DAG_CONF='$(CONF)' airflow-scheduler bash /opt/secfin/run_once.sh $(DATE)
+
+backfill: ## Trigger a backfill DAG run (all CIKs changed) through the scheduler
+	$(DCOMPOSE) --profile airflow exec airflow-scheduler airflow dags trigger sec_financials_daily $(LOGICAL) --conf '{"backfill": true}'
+
+run-daily: ## Trigger one daily DAG run through the scheduler (optional past DATE=YYYY-MM-DD, CONF='{...}')
+	$(DCOMPOSE) --profile airflow exec airflow-scheduler airflow dags trigger sec_financials_daily $(LOGICAL) --conf '$(CONF)'
+
+airflow-run-json: ## results/airflow_run.json from the latest successful run in pipeline.runs
+	$(ENV) $(UVRUN) python scripts/airflow_run_result.py
+
+# ---------------------------------------------------------------- API (Spring Boot)
+.PHONY: api-fixture test-api api-run api-walkthrough
+api-fixture: dbt-fixture ## Regenerate the API test data from the real publisher (api/src/test/resources/db/serving_fixture.sql)
+	./scripts/make_api_fixture.sh
+
+test-api: ## ./mvnw verify: unit, slice, Testcontainers integration, jqwik, ArchUnit, JaCoCo
+	cd api && ./mvnw -B -q verify
+
+api-run: ## Run the API jar on 127.0.0.1:8080 against the compose Postgres
+	cd api && ./mvnw -B -q -DskipTests package && java -jar target/secfin-api-0.1.0.jar
+
+api-walkthrough: ## curl walkthrough (search, as_of, ETag 304, 429, bad cursor) -> docs/api_walkthrough.txt
+	./scripts/api_walkthrough.sh | tee docs/api_walkthrough.txt
+
 # ---------------------------------------------------------------- tests
 .PHONY: test-pipeline test-live lint-pipeline
 test-pipeline: ## pytest for the pipeline (recorded SEC fixtures, moto, Testcontainers Postgres)

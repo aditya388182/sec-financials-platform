@@ -91,3 +91,59 @@ If context is lost: re-read this file, then SPEC.md section 15, then continue wi
 - Why the crosscheck is a test of selection logic, not of SEC.
 
 **Next:** Phase 3: serving migrations, publish with atomic swap + proof tests, Airflow image/DAG, run_once.sh.
+
+## Phase 3: serving, publish and Airflow (done; Airflow UI screenshot taken in Phase 5 with the screenshot tooling)
+**Done**
+- Flyway `V2__serving.sql`: companies, company_names, metrics, financials, financials_history, company_quarterly,
+  latest_annual, coverage, publish_log, each index tied to an API query. dbt marts `mart_companies`, `mart_latest_annual`.
+- `publish.py`: leftovers dropped, `T__new (LIKE T INCLUDING ALL)`, CSV COPY, count + checksum verification, one swap
+  transaction (lock all, rename, drop old, restore Flyway index names, publish_log), test hooks.
+- Proof tests (`make publish-test`) against Testcontainers Postgres.
+- **Bug found by the concurrent-read proof:** reader deadlocks with the table-by-table swap; then swap starvation with
+  out-of-order readers. Fixed by locking all tables up front with a 200 ms lock_timeout (below deadlock_timeout) and a
+  canonical table order (D-022).
+- Airflow: image (`airflow/Dockerfile`: Airflow 3.3.2 + constraints, dbt in /opt/dbt-venv), DAG `sec_financials_daily`
+  (mapping, branch short-circuit, retries 3 with exponential backoff, failure callback + webhook), `run_once.sh`, compose
+  services (api-server on 127.0.0.1:8088, scheduler, dag-processor, LocalExecutor), `seed` service (fixture published).
+- **Bug found by the failure demo:** a failure before the run row existed was never recorded (D-025). Fixed.
+
+**Check output**
+- `make publish-test`: `3 passed` (3 consecutive runs). `results/publish_test.json`: kill before swap and kill in swap both keep
+  the previous version (rows, checksums, publish_log unchanged), rerun drops leftovers and publishes; concurrent reads:
+  20 threads, 2,335 reads, 0 errors, 2 versions seen, 0 mixed or empty, swap 0.638 s.
+- `make run-once DATE=2026-11-14 CONF='{"backfill": true}'` (production image): exit 0, DagRun `success`, pipeline.runs row
+  (500 CIKs, 1,000 requests, 1,153,542 facts, publish_id 2).
+- `make run-daily`: DagRun success via the scheduler, branch skipped extract..publish, record_run `no_new_filings` (500 requests).
+- Injected failure (`CONF='{"inject_failure": "detect_new_filings"}'`): tries at 03:59:47, 04:01:37, 04:04:50 and a 4th, then
+  `failed`; downstream `upstream_failed`; pipeline.runs `failed` with the error.
+- `results/airflow_run.json` from pipeline.runs + Airflow's task_instance table.
+
+**Interview notes (Phase 3)**
+- Why `LIKE ... INCLUDING ALL`, why one transaction, what the kill tests prove, why index names must be restored.
+- The deadlock: readers lock tables in query order; the swap must never wait while holding locks longer than deadlock_timeout.
+- Why `dags test` in a scheduled Fargate task instead of a 24/7 scheduler (cost), and what you lose (always-on UI).
+
+## Phase 4: Spring Boot API (done)
+**Done**
+- Java 21, Spring Boot 4.1.2: controllers (web) -> services -> repositories (JdbcClient with explicit SQL; Spring Data JDBC
+  for app.api_keys), records for DTOs, constructor injection only (ArchUnit), Flyway V3 (app.api_keys).
+- Every endpoint in SPEC 9; keyset cursors signed with HMAC (D-029); ETag interceptor (304 before any query); Caffeine cache
+  keyed by data version; Bucket4j limits in Caffeine; trusted-proxy client IP; Problem Details everywhere (D-027); virtual
+  threads; ECS JSON logs with request_id; Actuator probes (readiness includes db) and Prometheus; springdoc at
+  /api/v1/openapi.json and /api/docs.
+
+**Check output**
+- `./mvnw verify`: 37 tests, 0 failures, 0 errors (ArchitectureTest 4, ApiIntegrationTest 11 on Testcontainers,
+  KeysetPagingProperties 2 jqwik properties x 60 tries, ClientIpResolverTest 6, CursorCodecTest 4, WebSliceTest 10).
+  JaCoCo line coverage 625/683 = 91.5%.
+- Curl walkthrough (`docs/api_walkthrough.txt`): search; TSN FY2020 net income as_of 2020-12-01 = 2,140,000,000 (10-K,
+  not restated) and as_of 2021-03-01 = 2,061,000,000 (10-K/A, restated); ETag 304; 429 with Retry-After after 60 requests;
+  400 Problem for a tampered cursor.
+
+**Interview notes (Phase 4)**
+- ETag from the data version: 304 without a query; why not ShallowEtagHeaderFilter.
+- Keyset vs OFFSET; what the jqwik property checks (DB order, duplicate names/values, random page sizes).
+- Trusted proxy IP resolution (rightmost untrusted hop); what breaks with two API tasks (in-memory buckets).
+- Why cursors are signed; why only key hashes are stored.
+
+**Next:** Phase 5: Angular frontend (six pages, generated types, interceptor, unit tests, Cypress + axe, screenshots).

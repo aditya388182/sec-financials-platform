@@ -145,3 +145,60 @@ For the 2026-11-14 data that is 2023Q3-2026Q2.
 ## D-021 EPS is never derived by subtraction (Phase 2)
 The spec limits Q4 = FY - sum to additive metrics; YTD differencing is limited the same way, because EPS for H1 minus EPS
 for Q1 is not Q2 EPS (share counts differ). Quarterly EPS therefore comes only from directly reported 3-month facts.
+
+## D-022 Publish swap: lock everything up front with a short lock_timeout; canonical table order (Phase 3, bug found by a test)
+The concurrent-read proof (20 readers, each statement touching several serving tables) failed with `DeadlockDetected` in
+the *readers*: the swap took ACCESS EXCLUSIVE locks table by table, a reader held one table while waiting for another the
+swap already held, and Postgres aborted the reader. Changes:
+1. The swap transaction starts with one `LOCK TABLE <all serving tables> IN ACCESS EXCLUSIVE MODE` under
+   `SET LOCAL lock_timeout = '200ms'`, below Postgres's default `deadlock_timeout` (1 s). If a lock cycle forms, the swap
+   times out and rolls back before any reader's deadlock check runs, so readers never fail; the swap retries with jitter
+   (up to 50 attempts). This replaces the spec's `lock_timeout = '5s'`, 3 retries: with 5 s the deadlock detector fires first
+   and kills a reader.
+2. Postgres takes a statement's relation locks in the order the tables appear. A second run showed that with readers
+   naming tables in a different order than the swap (financials before companies), almost every swap attempt formed a
+   cycle and the swap starved (it yielded every time). Rule: multi-table statements reference serving tables in the
+   canonical order of `publish.TABLES` (companies, company_names, metrics, financials, financials_history,
+   company_quarterly, latest_annual, coverage). The API follows it; out-of-order readers can only delay a publish, never
+   fail. Result: 3 consecutive runs pass; `results/publish_test.json` shows 0 reader errors and 0 swap retries.
+
+## D-023 run_once.sh uses `airflow dags test` (Phase 3, SPEC 8.2 preferred option)
+Proven locally with the production image (`make run-once DATE=2026-11-14 CONF='{"backfill": true}'`): exit 0, the DagRun is in
+the metadata DB as `success` (visible in the UI history) and in `pipeline.runs` (500 CIKs, 1,000 requests, publish_id 2).
+The fallback (standalone + trigger + poll) was not needed. Airflow 3.3.2 logged one "Task Instance not found ... Failed to
+report terminal task state" for a mapped extract task while reporting a success the DB had already recorded; every task
+instance ended `success`, so this is noise of the in-process supervisor in `dags test`. `run_once.sh` does not trust the
+exit code alone: it also reads the DagRun state with `airflow dags list-runs` and exits 1 unless it is `success`.
+
+## D-024 Local scheduler never runs on a schedule (Phase 3)
+Compose sets `SECFIN_DAG_SCHEDULE=none` so the local scheduler only runs triggered runs (`make run-daily`, `make backfill`);
+an unpaused DAG with a cron schedule would start a run for the latest interval on its own and hit SEC unasked. Production
+uses EventBridge Scheduler + `run_once.sh`, not the scheduler. Extract batches run one at a time
+(`max_active_tis_per_dagrun=1`) so mapped tasks never share or exceed the 8 req/s budget across processes.
+
+## D-025 Failure records exist even when the first task fails (Phase 3, bug found by the failure demo)
+The first injected-failure run (`inject_failure=detect_new_filings`) retried 3 times as configured but left no row in
+`pipeline.runs`: the run row was created inside `detect_new_filings`, after the point of failure, so the failure callback's
+UPDATE matched nothing. Every task wrapper and the callback now call `ensure_run` (insert if missing). The rerun recorded
+`failed` with the error and `failed_try_4` in task_timings.
+
+## D-026 API integration data = the real publisher's output, dumped (Phase 4)
+SPEC 11 wants every endpoint tested against a database filled by the real publisher from the fixture. Running Python from the
+Java build would make the API's CI job depend on uv, dbt and DuckDB, so `scripts/make_api_fixture.sh` runs the real
+publisher against a throwaway Postgres with the fixture warehouse and dumps the serving schema as INSERTs to
+`api/src/test/resources/db/serving_fixture.sql` (committed). The Testcontainers suite applies Flyway, loads the dump and
+tests every endpoint. Regenerate with `make api-fixture` after any serving change.
+
+## D-027 Problem Details through one handler (Phase 4)
+Spring Boot's built-in `spring.mvc.problemdetails.enabled` handler answered standard exceptions (400 validation, 404 route)
+before ours, without `code` or the field list. It is disabled; `ApiExceptionHandler` (highest precedence) renders every error,
+including filter errors (rate limit, bad key) through the HandlerExceptionResolver. Server errors log the exception class only
+and return a generic detail (the slice test checks that a secret in an exception message never reaches the client).
+
+## D-028 Testcontainers images by digest only (Phase 4)
+`DockerImageName` rejects `name:tag@sha256:...`; Java tests use `postgres@sha256:<digest of 18.6-alpine3.24>`.
+
+## D-029 Keyset cursors are signed (Phase 4)
+A cursor is base64url(version, kind, sort keys, HMAC-SHA256 first 12 bytes). Without the MAC a modified cursor would decode to
+some other valid position instead of a 400. Production sets `SECFIN_CURSOR_SECRET` (Secrets Manager); without it a random
+key per process is used, so cursors do not survive a restart (documented in the README).

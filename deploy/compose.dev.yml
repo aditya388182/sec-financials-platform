@@ -1,5 +1,38 @@
 # Local stack. Every port is bound to 127.0.0.1.
+#   make dev          postgres, moto, migrate, seed (fixture published), api, web
+#   make airflow-up   + airflow-init, airflow-apiserver (UI on 127.0.0.1:8088), airflow-scheduler, airflow-dag-processor
 name: secfin
+
+x-pipeline-env: &pipeline-env
+  SEC_USER_AGENT: ${SEC_USER_AGENT:-}
+  ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+  S3_ENDPOINT_URL: http://moto:5000
+  AWS_ACCESS_KEY_ID: testing          # moto accepts any credentials; never real ones
+  AWS_SECRET_ACCESS_KEY: testing
+  AWS_REGION: us-east-1
+  DATA_BUCKET: secfin-data
+  SECFIN_PG_DSN: postgresql://secfin:secfin@postgres:5432/secfin
+  WAREHOUSE: duckdb
+  SECFIN_DAG_SCHEDULE: none           # locally runs are triggered (make run-daily / make backfill), never scheduled
+  AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://secfin:secfin@postgres:5432/airflow
+  AIRFLOW__CORE__EXECUTOR: LocalExecutor
+  AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+  AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"   # local only: no login on the dev UI
+  AIRFLOW__API_AUTH__JWT_SECRET: local-dev-only-jwt-secret
+  AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+  AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+
+x-pipeline: &pipeline
+  image: secfin-pipeline:dev
+  build: {context: .., dockerfile: airflow/Dockerfile}
+  environment: *pipeline-env
+  volumes:
+    - lake:/opt/secfin/data
+    - duck:/opt/secfin/warehouse
+  depends_on:
+    postgres: {condition: service_healthy}
+    moto: {condition: service_healthy}
+
 services:
   postgres:
     image: postgres:18.6-alpine3.24@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
@@ -38,5 +71,52 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
 
+  # One-shot: load the committed 5-company fixture, dbt build, publish. A visitor sees data with zero setup.
+  seed:
+    <<: *pipeline
+    command: ["bash", "-c", "secfin load --fixture /opt/secfin/fixtures && secfin dbt --no-result && secfin publish --run-id fixture-seed"]
+    environment:
+      <<: *pipeline-env
+      DUCKDB_PATH: /opt/secfin/warehouse/fixture.duckdb
+    restart: "no"
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  airflow-init:
+    <<: *pipeline
+    profiles: [airflow]
+    command: ["bash", "-c", "airflow db migrate"]
+    restart: "no"
+
+  airflow-apiserver:
+    <<: *pipeline
+    profiles: [airflow]
+    command: ["airflow", "api-server", "--port", "8080"]
+    ports: ["127.0.0.1:8088:8080"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/v2/version"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      airflow-init: {condition: service_completed_successfully}
+
+  airflow-scheduler:
+    <<: *pipeline
+    profiles: [airflow]
+    command: ["airflow", "scheduler"]
+    depends_on:
+      airflow-init: {condition: service_completed_successfully}
+      migrate: {condition: service_completed_successfully}
+
+  airflow-dag-processor:
+    <<: *pipeline
+    profiles: [airflow]
+    command: ["airflow", "dag-processor"]
+    depends_on:
+      airflow-init: {condition: service_completed_successfully}
+
 volumes:
   pgdata:
+  lake:
+  duck:

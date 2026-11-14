@@ -1,0 +1,435 @@
+{
+  "commit": "0ac9d177f44a5ee56faba03096f9a20e113b69f3",
+  "dirty": true,
+  "generated_at_utc": "2026-11-14T04:17:25+00:00",
+  "command": "make airflow-run-json",
+  "environment": "local compose (LocalExecutor, Postgres metadata DB, moto S3, DuckDB)",
+  "full_run": {
+    "run_id": "manual__2026-11-14T03:30:10.486845+00:00",
+    "logical_date": "2026-11-14",
+    "mode": "backfill",
+    "warehouse": "duckdb",
+    "status": "success",
+    "started_at": "2026-11-14 03:30:22.063212+00:00",
+    "finished_at": "2026-11-14 03:35:01.777510+00:00",
+    "wall_seconds": 279.7,
+    "task_timings": {
+      "publish": {
+        "status": "success",
+        "seconds": 39.856
+      },
+      "dbt_build": {
+        "status": "success",
+        "seconds": 44.199
+      },
+      "record_run": {
+        "status": "success",
+        "seconds": 0.595
+      },
+      "load_warehouse": {
+        "status": "success",
+        "seconds": 2.761
+      },
+      "coverage_report": {
+        "status": "success",
+        "seconds": 0.914
+      },
+      "detect_new_filings": {
+        "status": "success",
+        "seconds": 66.879
+      },
+      "flatten_to_parquet": {
+        "status": "success",
+        "seconds": 52.848
+      },
+      "extract_companyfacts[0]": {
+        "status": "success",
+        "seconds": 6.55
+      },
+      "extract_companyfacts[1]": {
+        "status": "success",
+        "seconds": 6.81
+      },
+      "extract_companyfacts[2]": {
+        "status": "success",
+        "seconds": 6.668
+      },
+      "extract_companyfacts[3]": {
+        "status": "success",
+        "seconds": 6.709
+      },
+      "extract_companyfacts[4]": {
+        "status": "success",
+        "seconds": 7.072
+      },
+      "extract_companyfacts[5]": {
+        "status": "success",
+        "seconds": 6.915
+      },
+      "extract_companyfacts[6]": {
+        "status": "success",
+        "seconds": 6.863
+      },
+      "extract_companyfacts[7]": {
+        "status": "success",
+        "seconds": 6.675
+      },
+      "extract_companyfacts[8]": {
+        "status": "success",
+        "seconds": 6.66
+      },
+      "extract_companyfacts[9]": {
+        "status": "success",
+        "seconds": 6.404
+      }
+    },
+    "changed_ciks": 500,
+    "requests": 1000,
+    "retries": 0,
+    "http_429": 0,
+    "row_counts": {
+      "metrics": 12,
+      "coverage": 6000,
+      "companies": 500,
+      "fact_rows": 1153542,
+      "financials": 422565,
+      "state_rows": 500,
+      "company_names": 938,
+      "latest_annual": 5397,
+      "company_quarterly": 31519,
+      "financials_history": 1225383
+    },
+    "publish_id": 2,
+    "error": null,
+    "dbt": {
+      "tests": {
+        "fail": 0,
+        "pass": 103,
+        "warn": 1,
+        "error": 0,
+        "skipped": 0
+      },
+      "unit_tests": {
+        "fail": 0,
+        "pass": 5,
+        "error": 0,
+        "skipped": 0
+      },
+      "models_total": 23,
+      "elapsed_seconds": 30.5
+    },
+    "airflow_dag_run_state": "success",
+    "airflow_task_instances": [
+      {
+        "task_id": "detect_new_filings",
+        "map_index": -1,
+        "state": "success",
+        "tries": 1,
+        "seconds": 74.6
+      },
+      {
+        "task_id": "changes_found",
+        "map_index": -1,
+        "state": "success",
+        "tries": 1,
+        "seconds": 0.1
+      },
+      {
+        "task_id": "extract_companyfacts",
+        "map_index": 4,
+        "state": "success",
+        "tries": 1,
+        "seconds": 7.3
+      },
+      {
+        "task_id": "extract_companyfacts",
+        "map_index": 7,
+        "state": "success",
+        "tries": 1,
+        "seconds": 6.8
+      },
+      {
+        "task_id": "extract_companyfacts",
+        "map_index": 3,
+        "state": "success",
+        "tries": 1,
+        "seconds": 6.9
+      },
+      {
+        "task_id": "extract_companyfacts",
+        "map_index": 0,
+        "state": "success",
+        "tries": 1,
+        "seconds": 6.8
+      },
+      {
+        "task_id": "extract_companyfacts",
+        "map_index": 6,
+        "state": "success",
+        "tries": 1,
+        "seconds": 7.1
+      },
+      {
+        "task_id": "extract_companyfacts",
+        "map_index": 9,
+        "state": "success",
+        "tries": 1,
+        "seconds": 6.6
+      },
+      {
+        "task_id": "extract_companyfacts",
+        "map_index": 2,
+        "state": "success",
+        "tries": 1,
+        "seconds": 6.9
+      },
+      {
+        "task_id": "extract_companyfacts",
+        "map_index": 8,
+        "state": "success",
+        "tries": 1,
+        "seconds": 6.8
+      },
+      {
+        "task_id": "extract_companyfacts",
+        "map_index": 5,
+        "state": "success",
+        "tries": 1,
+        "seconds": 7.1
+      },
+      {
+        "task_id": "extract_companyfacts",
+        "map_index": 1,
+        "state": "success",
+        "tries": 1,
+        "seconds": 1.1
+      },
+      {
+        "task_id": "flatten_to_parquet",
+        "map_index": -1,
+        "state": "success",
+        "tries": 1,
+        "seconds": 53.1
+      },
+      {
+        "task_id": "load_warehouse",
+        "map_index": -1,
+        "state": "success",
+        "tries": 1,
+        "seconds": 2.9
+      },
+      {
+        "task_id": "dbt_build",
+        "map_index": -1,
+        "state": "success",
+        "tries": 1,
+        "seconds": 44.6
+      },
+      {
+        "task_id": "coverage_report",
+        "map_index": -1,
+        "state": "success",
+        "tries": 1,
+        "seconds": 1.4
+      },
+      {
+        "task_id": "publish",
+        "map_index": -1,
+        "state": "success",
+        "tries": 1,
+        "seconds": 40.4
+      },
+      {
+        "task_id": "record_run",
+        "map_index": -1,
+        "state": "success",
+        "tries": 1,
+        "seconds": 1.0
+      }
+    ]
+  },
+  "daily_run": {
+    "run_id": "manual__2026-11-14T03:46:20.156659+00:00",
+    "logical_date": "2026-11-14",
+    "mode": "daily",
+    "warehouse": "duckdb",
+    "status": "no_new_filings",
+    "started_at": "2026-11-14 03:46:23.811157+00:00",
+    "finished_at": "2026-11-14 03:47:36.858057+00:00",
+    "wall_seconds": 73.0,
+    "task_timings": {
+      "record_run": {
+        "status": "success",
+        "seconds": 0.38
+      },
+      "detect_new_filings": {
+        "status": "success",
+        "seconds": 67.846
+      }
+    },
+    "changed_ciks": 0,
+    "requests": 500,
+    "retries": 0,
+    "http_429": 0,
+    "row_counts": {},
+    "publish_id": null,
+    "error": null,
+    "dbt": null,
+    "airflow_dag_run_state": "success",
+    "airflow_task_instances": [
+      {
+        "task_id": "detect_new_filings",
+        "map_index": -1,
+        "state": "success",
+        "tries": 1,
+        "seconds": 69.0
+      },
+      {
+        "task_id": "changes_found",
+        "map_index": -1,
+        "state": "success",
+        "tries": 1,
+        "seconds": 0.2
+      },
+      {
+        "task_id": "extract_companyfacts",
+        "map_index": -1,
+        "state": "skipped",
+        "tries": 0,
+        "seconds": 0.0
+      },
+      {
+        "task_id": "flatten_to_parquet",
+        "map_index": -1,
+        "state": "skipped",
+        "tries": 0,
+        "seconds": 0.0
+      },
+      {
+        "task_id": "load_warehouse",
+        "map_index": -1,
+        "state": "skipped",
+        "tries": 0,
+        "seconds": 0.0
+      },
+      {
+        "task_id": "dbt_build",
+        "map_index": -1,
+        "state": "skipped",
+        "tries": 0,
+        "seconds": 0.0
+      },
+      {
+        "task_id": "coverage_report",
+        "map_index": -1,
+        "state": "skipped",
+        "tries": 0,
+        "seconds": 0.0
+      },
+      {
+        "task_id": "publish",
+        "map_index": -1,
+        "state": "skipped",
+        "tries": 0,
+        "seconds": 0.0
+      },
+      {
+        "task_id": "record_run",
+        "map_index": -1,
+        "state": "success",
+        "tries": 1,
+        "seconds": 0.7
+      }
+    ]
+  },
+  "failure_demo": {
+    "run_id": "manual__2026-11-14T03:59:46.027240+00:00",
+    "logical_date": "2026-11-14",
+    "mode": "daily",
+    "warehouse": "duckdb",
+    "status": "failed",
+    "started_at": "2026-11-14 03:59:53.148748+00:00",
+    "finished_at": "2026-11-14 04:09:26.641605+00:00",
+    "wall_seconds": 573.5,
+    "task_timings": {
+      "detect_new_filings": {
+        "status": "failed_try_4",
+        "seconds": 0.021
+      }
+    },
+    "changed_ciks": null,
+    "requests": null,
+    "retries": null,
+    "http_429": null,
+    "row_counts": {},
+    "publish_id": null,
+    "error": "detect_new_filings: RuntimeError: injected failure in detect_new_filings (params.inject_failure)",
+    "dbt": null,
+    "airflow_dag_run_state": "failed",
+    "airflow_task_instances": [
+      {
+        "task_id": "detect_new_filings",
+        "map_index": -1,
+        "state": "failed",
+        "tries": 4,
+        "seconds": 0.3
+      },
+      {
+        "task_id": "changes_found",
+        "map_index": -1,
+        "state": "upstream_failed",
+        "tries": 0,
+        "seconds": 0.0
+      },
+      {
+        "task_id": "extract_companyfacts",
+        "map_index": -1,
+        "state": "upstream_failed",
+        "tries": 0,
+        "seconds": 0.0
+      },
+      {
+        "task_id": "flatten_to_parquet",
+        "map_index": -1,
+        "state": "upstream_failed",
+        "tries": 0,
+        "seconds": 0.0
+      },
+      {
+        "task_id": "record_run",
+        "map_index": -1,
+        "state": "upstream_failed",
+        "tries": 0,
+        "seconds": 0.0
+      },
+      {
+        "task_id": "load_warehouse",
+        "map_index": -1,
+        "state": "upstream_failed",
+        "tries": 0,
+        "seconds": 0.0
+      },
+      {
+        "task_id": "dbt_build",
+        "map_index": -1,
+        "state": "upstream_failed",
+        "tries": 0,
+        "seconds": 0.0
+      },
+      {
+        "task_id": "coverage_report",
+        "map_index": -1,
+        "state": "upstream_failed",
+        "tries": 0,
+        "seconds": 0.0
+      },
+      {
+        "task_id": "publish",
+        "map_index": -1,
+        "state": "upstream_failed",
+        "tries": 0,
+        "seconds": 0.0
+      }
+    ]
+  }
+}

@@ -66,6 +66,20 @@ def start_run(dsn: str, run_id: str, logical_date: dt.date, mode: str, warehouse
         conn.commit()
 
 
+def ensure_run(dsn: str, run_id: str, logical_date: dt.date, mode: str, warehouse: str) -> None:
+    """Create the run row if it does not exist yet (a task can fail before detect_new_filings starts the run)."""
+    with connect(dsn) as conn:
+        conn.execute(
+            """
+            INSERT INTO pipeline.runs (run_id, logical_date, mode, warehouse, status, started_at)
+            VALUES (%s, %s, %s, %s, 'running', now())
+            ON CONFLICT (run_id) DO NOTHING
+            """,
+            (run_id, logical_date, mode, warehouse),
+        )
+        conn.commit()
+
+
 def finish_run(dsn: str, run_id: str, status: str, **fields: Any) -> None:
     allowed = {"task_timings", "changed_ciks", "requests", "retries", "http_429", "row_counts", "dbt_summary",
                "publish_id", "error"}

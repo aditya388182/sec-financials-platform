@@ -1,0 +1,70 @@
+{
+  "commit": "0ac9d177f44a5ee56faba03096f9a20e113b69f3",
+  "dirty": true,
+  "generated_at_utc": "2026-11-14T03:19:34+00:00",
+  "command": "make publish-test",
+  "postgres": "testcontainers postgres:18.6",
+  "warehouse": "fixture (ci.duckdb)",
+  "kill_before_swap": {
+    "signal": "SIGKILL",
+    "hook": "PUBLISH_PAUSE_BEFORE_SWAP",
+    "version_before": [
+      "1",
+      "5",
+      "5279",
+      "345027702001014.410000",
+      "15849"
+    ],
+    "version_after_kill": [
+      "1",
+      "5",
+      "5279",
+      "345027702001014.410000",
+      "15849"
+    ],
+    "publish_log_rows_before": 1,
+    "publish_log_rows_after_kill": 1,
+    "leftover_tables_dropped_on_rerun": 8,
+    "rerun_publish_id": 2,
+    "index_names_stable": true,
+    "passed": true
+  },
+  "kill_in_swap": {
+    "signal": "SIGKILL",
+    "hook": "PUBLISH_PAUSE_IN_SWAP",
+    "version_before": [
+      "2",
+      "4",
+      "4236",
+      "335355467000899.650000",
+      "12667"
+    ],
+    "version_after_kill": [
+      "2",
+      "4",
+      "4236",
+      "335355467000899.650000",
+      "12667"
+    ],
+    "publish_log_rows_before": 2,
+    "publish_log_rows_after_kill": 2,
+    "rerun_publish_id": 3,
+    "passed": true
+  },
+  "concurrent_reads": {
+    "reader_threads": 20,
+    "reads_attempted": 2335,
+    "reads_ok": 2335,
+    "errors": 0,
+    "distinct_versions_seen": 2,
+    "reads_old_version": 1818,
+    "reads_new_version": 517,
+    "mixed_or_empty_reads": 0,
+    "publish_seconds": 2.718,
+    "swap_seconds": 0.638,
+    "swap_lock_retries": 0,
+    "read_latency_ms_p50": 24.22,
+    "read_latency_ms_max": 725.13,
+    "passed": true
+  }
+}

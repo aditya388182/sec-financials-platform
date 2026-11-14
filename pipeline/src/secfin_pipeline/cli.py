@@ -184,6 +184,19 @@ def cmd_crosscheck(args: argparse.Namespace, settings: Settings) -> None:
     print(json.dumps({k: rep[k] for k in ("sample_size", "matches", "mismatches", "mismatch_reasons")}))
 
 
+def cmd_publish(args: argparse.Namespace, settings: Settings) -> None:
+    from pathlib import Path
+
+    from secfin_pipeline.publish import publish
+
+    def _read(path: str | None) -> dict | None:
+        return json.loads(Path(path).read_text()) if path and Path(path).exists() else None
+
+    run_id = args.run_id or f"manual-{dt.datetime.now(dt.UTC):%Y%m%dT%H%M%SZ}"
+    res = publish(settings, run_id, dbt_summary=_read(args.dbt_summary), coverage_summary=_read(args.coverage))
+    print(json.dumps({"publish_id": res["publish_id"], "row_counts": res["row_counts"], "seconds": res["seconds"]}))
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="secfin")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -222,6 +235,11 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("--sample", type=int, default=100)
     x.add_argument("--seed", type=int, default=20261114)
     x.set_defaults(fn=cmd_crosscheck)
+    pb = sub.add_parser("publish", help="atomic publish of the marts to Postgres serving tables")
+    pb.add_argument("--run-id")
+    pb.add_argument("--dbt-summary", help="path to a dbt summary JSON (e.g. results/dbt.json)")
+    pb.add_argument("--coverage", help="path to a coverage JSON (e.g. results/coverage.json)")
+    pb.set_defaults(fn=cmd_publish)
     return p
 
 
