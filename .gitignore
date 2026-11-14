@@ -27,3 +27,11 @@ web/cypress/screenshots/
 *.tfstate.*
 *.tfvars
 crash.log
+# Local data lake, probe cache, warehouse files
+data/lake/
+warehouse/*.duckdb.wal
+warehouse/*.tmp
+# Node tool caches
+.npm/
+# Gatling
+api/target/gatling/

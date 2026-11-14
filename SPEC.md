@@ -160,7 +160,7 @@ Fetch submissions and companyfacts for AAPL (52/53-week year ending in September
 1. The real field names under `facts → us-gaap → <tag> → units → <unit>` (expected: start, end, val, accn, fy, fp, form, filed, frame).
 2. Do `fy`/`fp` describe the fact's period or the filing's? (Expected: the filing's.) If confirmed, periods come only from start/end.
 3. Do 10-Q facts include both 3-month and year-to-date durations? Are cash-flow facts in 10-Qs year-to-date only? (Expected: yes to both.)
-4. Is Q4 ever reported directly? (Expected: no.)
+4. Is Q4 ever reported directly? (Expected: no. **Probe result: yes in 10-Ks filed up to about 2020 (old quarterly-data note); not in recent ones. See DECISIONS.md D-003.**)
 5. What does `frame` contain, and how often? Does it label AAPL's 52/53-week quarters?
 6. Which revenue tags appear across the five companies? Draft the priority order.
 7. Does submissions include `formerNames` with from/to dates (META)? Does it include `fiscalYearEnd`?
@@ -195,7 +195,7 @@ Draft priorities; the probe adjusts them and DECISIONS.md records why.
 
 | Metric | Tags in priority order | Unit | Type | Additive |
 |---|---|---|---|---|
-| revenue | RevenueFromContractWithCustomerExcludingAssessedTax, Revenues, SalesRevenueNet, RevenueFromContractWithCustomerIncludingAssessedTax | USD | duration | yes |
+| revenue | Revenues, RevenueFromContractWithCustomerExcludingAssessedTax, RevenueFromContractWithCustomerIncludingAssessedTax, SalesRevenueNet (order changed by the probe: DECISIONS.md D-004) | USD | duration | yes |
 | cost_of_revenue | CostOfRevenue, CostOfGoodsAndServicesSold, CostOfGoodsSold | USD | duration | yes |
 | gross_profit | GrossProfit (else derived: revenue − cost_of_revenue, flagged) | USD | duration | yes |
 | operating_income | OperatingIncomeLoss | USD | duration | yes |
@@ -224,11 +224,11 @@ Tag choice is per company, metric and period: the highest-priority tag present w
 - **Intermediate:**
   - `int_facts_mapped`: joins the seed, picks the highest-priority tag per company × metric × period, keeps `tag_used`.
   - `int_durations`: classifies duration facts by length: quarter (80–100 days), half (170–190), nine months (260–285), year (350–380); others dropped and counted.
-  - `int_quarters`: a direct quarter fact if present; otherwise derived from consecutive year-to-date facts that share a start date (Q2 = H1 − Q1, Q3 = 9M − H1); Q4 = FY − (Q1 + Q2 + Q3) for additive metrics only. Derived rows have `derived = true`. If any input is missing, the value stays null.
+  - `int_quarters`: a direct quarter fact if present (this includes a directly reported Q4, which older 10-Ks contain: DECISIONS.md D-003); otherwise derived from consecutive year-to-date facts that share a start date (Q2 = H1 − Q1, Q3 = 9M − H1); Q4 = FY − (Q1 + Q2 + Q3) for additive metrics only, when no direct Q4 exists. Derived rows have `derived = true`. If any input is missing, the value stays null.
   - `int_fiscal_calendar`: labels each period end with fiscal year and quarter from the company's `fiscal_year_end`, tolerating ±7 days for 52/53-week years.
   - `int_instants`: balance-sheet values at each period end.
 - **Marts:**
-  - `dim_company` (SCD Type 2: valid_from, valid_to, is_current): built from the `snap_companies` snapshot going forward, plus history seeded from `formerNames` when the probe confirms the dates.
+  - `dim_company` (SCD Type 2: valid_from, valid_to, is_current): built from the `snap_companies` snapshot going forward, plus history seeded from `formerNames` (confirmed by the probe; overlapping windows and repeats of the current name are normalized as in DECISIONS.md D-005).
   - `dim_metric`: the 12 metrics with label, unit, type, additive, description.
   - `fct_financials_history`: every version of every value (company × metric × period_type × period_end × accn), with `filed`, `form`, `tag_used`, `derived`.
   - `fct_financials`: grain company × metric × period_type (quarter, annual) × period_end; the latest `filed` wins; `restated = true` when an earlier version had a different value; keeps `first_reported_value`.
@@ -240,7 +240,7 @@ Tag choice is per company, metric and period: the highest-priority tag present w
   - singular:
     - `Assets = LiabilitiesAndStockholdersEquity` within 0.5% where both exist (severity warn; the pass rate goes to results). Do not test Liabilities + StockholdersEquity, because noncontrolling interests break that identity.
     - no `period_end` after `filed`
-    - for additive metrics, Q1 + Q2 + Q3 + derived Q4 equals FY exactly
+    - for additive metrics, Q1 + Q2 + Q3 + derived Q4 equals FY exactly (derived Q4 only; a direct Q4 is SEC's figure and is not adjusted)
     - **amendment test:** for the 10-K/A company from the probe, `fct_financials` holds the amended value and `fct_financials_history` holds both
     - **SCD2 test:** for META, exactly one current row, validity windows don't overlap, and the former name has the right dates
     - **52/53-week test:** AAPL's quarters get the expected fiscal labels
