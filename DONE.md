@@ -39,6 +39,1042 @@ make help               # everything else
 ## 2. Test results and every results/*.json value
 
 <!-- results:start -->
+Summary table (same generator as the README):
+
+| Measure | Value | Source |
+|---|---|---|
+| Universe (companies) | 500 | universe.json |
+| Revenue frame used | CY2025 | universe.json |
+| Fact rows in the full backfill | 1,156,080 | backfill.json |
+| SEC requests in the backfill | 1,000 | backfill.json |
+| Highest SEC requests in any 1 s window (cap 8) | 8 | backfill.json |
+| Backfill wall time (s) | 176.8 | backfill.json |
+| dbt data tests on the full universe (pass / warn / fail) | 103 / 1 / 0 | dbt.json |
+| dbt unit tests passing | 5 | dbt.json |
+| Assets = liabilities + equity within 0.5% (pass rate %) | 99.41 | dbt.json |
+| Coverage of the last 12 quarters (% of company-quarters) | 83.75 | coverage.json |
+| Frames cross-check matches (of sample) | 100 / 100 | crosscheck.json |
+| Kill-mid-publish: old version kept | True | publish_test.json |
+| Kill-mid-publish against the API: 200 with the old X-Data-Version | True | publish_test_api.json |
+| Kill-in-swap: rolled back | True | publish_test.json |
+| Concurrent reads during a publish (reads / errors / mixed) | 2,798 / 0 / 0 | publish_test.json |
+| Pipeline tests (pytest) | 26 | tests.json |
+| API tests (mvnw verify) | 38 | tests.json |
+| API line coverage (JaCoCo %) | 92.0 | tests.json |
+| Web unit tests | 13 | tests.json |
+| Cypress e2e tests (axe on every page) | 8 | tests.json |
+| API latency p50 / p95 / p99 ms (local Gatling) | 6.0 / 15.0 / 27.0 | api_latency.json |
+| Full Airflow DAG run (status, wall s) | success, 279.7 | airflow_run.json |
+| Snowflake vs DuckDB marts match exactly | MISSING | adapter_diff.json (Phase 7a) |
+| Snowflake credits used | MISSING | snowflake_cost.json (Phase 7a) |
+| Production smoke test passed | MISSING | deploy_smoke.json (Phase 7b) |
+
+Resume bullets as `make bullets` prints them:
+
+- Built a Java 21 Spring Boot REST API with a layered controller-service-repository design and dependency injection: keyset pagination, ETag caching, API-key rate limiting, and Flyway migrations (38 JUnit/Testcontainers/jqwik/ArchUnit tests, 92.0% line coverage, p95 15.0 ms in a local load test).
+- Built an Angular (RxJS) frontend for company search and financial charts (13 unit tests, 8 Cypress end-to-end tests with axe accessibility checks); JUnit 5 and Testcontainers integration tests; deployed to ECS Fargate with Terraform and GitHub Actions (production smoke test passed: MISSING).
+- Data: a daily Airflow pipeline loads SEC filings for 500 companies (1,156,080 facts) into DuckDB (Snowflake adapter diff: MISSING); dbt models with 103 data-quality tests and 5 unit tests (83.75% quarter coverage) publish to PostgreSQL by atomic table swap, proven by a kill-mid-publish test (passed: True; 2,798 concurrent reads, 0 errors).
+
+Every results file, verbatim (long lists shortened):
+
+### results/airflow_run.json
+
+commit `0ac9d177f44a` · dirty `True` · generated 2026-11-14T04:17:25+00:00 · command `make airflow-run-json`
+
+```json
+{
+ "environment": "local compose (LocalExecutor, Postgres metadata DB, moto S3, DuckDB)",
+ "full_run": {
+  "run_id": "manual__2026-11-14T03:30:10.486845+00:00",
+  "logical_date": "2026-11-14",
+  "mode": "backfill",
+  "warehouse": "duckdb",
+  "status": "success",
+  "started_at": "2026-11-14 03:30:22.063212+00:00",
+  "finished_at": "2026-11-14 03:35:01.777510+00:00",
+  "wall_seconds": 279.7,
+  "task_timings": {
+   "publish": {
+    "status": "success",
+    "seconds": 39.856
+   },
+   "dbt_build": {
+    "status": "success",
+    "seconds": 44.199
+   },
+   "record_run": {
+    "status": "success",
+    "seconds": 0.595
+   },
+   "load_warehouse": {
+    "status": "success",
+    "seconds": 2.761
+   },
+   "coverage_report": {
+    "status": "success",
+    "seconds": 0.914
+   },
+   "detect_new_filings": {
+    "status": "success",
+    "seconds": 66.879
+   },
+   "flatten_to_parquet": {
+    "status": "success",
+    "seconds": 52.848
+   },
+   "extract_companyfacts[0]": {
+    "status": "success",
+    "seconds": 6.55
+   },
+   "extract_companyfacts[1]": {
+    "status": "success",
+    "seconds": 6.81
+   },
+   "extract_companyfacts[2]": {
+    "status": "success",
+    "seconds": 6.668
+   },
+   "extract_companyfacts[3]": {
+    "status": "success",
+    "seconds": 6.709
+   },
+   "extract_companyfacts[4]": {
+    "status": "success",
+    "seconds": 7.072
+   },
+   "extract_companyfacts[5]": {
+    "status": "success",
+    "seconds": 6.915
+   },
+   "extract_companyfacts[6]": {
+    "status": "success",
+    "seconds": 6.863
+   },
+   "extract_companyfacts[7]": {
+    "status": "success",
+    "seconds": 6.675
+   },
+   "extract_companyfacts[8]": {
+    "status": "success",
+    "seconds": 6.66
+   },
+   "extract_companyfacts[9]": {
+    "status": "success",
+    "seconds": 6.404
+   }
+  },
+  "changed_ciks": 500,
+  "requests": 1000,
+  "retries": 0,
+  "http_429": 0,
+  "row_counts": {
+   "metrics": 12,
+   "coverage": 6000,
+   "companies": 500,
+   "fact_rows": 1153542,
+   "financials": 422565,
+   "state_rows": 500,
+   "company_names": 938,
+   "latest_annual": 5397,
+   "company_quarterly": 31519,
+   "financials_history": 1225383
+  },
+  "publish_id": 2,
+  "error": null,
+  "dbt": {
+   "tests": {
+    "fail": 0,
+    "pass": 103,
+    "warn": 1,
+    "error": 0,
+    "skipped": 0
+   },
+   "unit_tests": {
+    "fail": 0,
+    "pass": 5,
+    "error": 0,
+    "skipped": 0
+   },
+   "models_total": 23,
+   "elapsed_seconds": 30.5
+  },
+  "airflow_dag_run_state": "success",
+  "airflow_task_instances": [
+   {
+    "task_id": "detect_new_filings",
+    "map_index": -1,
+    "state": "success",
+    "tries": 1,
+    "seconds": 74.6
+   },
+   {
+    "task_id": "changes_found",
+    "map_index": -1,
+    "state": "success",
+    "tries": 1,
+    "seconds": 0.1
+   },
+   {
+    "task_id": "extract_companyfacts",
+    "map_index": 4,
+    "state": "success",
+    "tries": 1,
+    "seconds": 7.3
+   },
+   {
+    "task_id": "extract_companyfacts",
+    "map_index": 7,
+    "state": "success",
+    "tries": 1,
+    "seconds": 6.8
+   },
+   {
+    "task_id": "extract_companyfacts",
+    "map_index": 3,
+    "state": "success",
+    "tries": 1,
+    "seconds": 6.9
+   },
+   {
+    "task_id": "extract_companyfacts",
+    "map_index": 0,
+    "state": "success",
+    "tries": 1,
+    "seconds": 6.8
+   },
+   {
+    "task_id": "extract_companyfacts",
+    "map_index": 6,
+    "state": "success",
+    "tries": 1,
+    "seconds": 7.1
+   },
+   {
+    "task_id": "extract_companyfacts",
+    "map_index": 9,
+    "state": "success",
+    "tries": 1,
+    "seconds": 6.6
+   },
+   {
+    "task_id": "extract_companyfacts",
+    "map_index": 2,
+    "state": "success",
+    "tries": 1,
+    "seconds": 6.9
+   },
+   {
+    "task_id": "extract_companyfacts",
+    "map_index": 8,
+    "state": "success",
+    "tries": 1,
+    "seconds": 6.8
+   },
+   {
+    "task_id": "extract_companyfacts",
+    "map_index": 5,
+    "state": "success",
+    "tries": 1,
+    "seconds": 7.1
+   },
+   {
+    "task_id": "extract_companyfacts",
+    "map_index": 1,
+    "state": "success",
+    "tries": 1,
+    "seconds": 1.1
+   },
+   {
+    "task_id": "flatten_to_parquet",
+    "map_index": -1,
+    "state": "success",
+    "tries": 1,
+    "seconds": 53.1
+   },
+   {
+    "task_id": "load_warehouse",
+    "map_index": -1,
+    "state": "success",
+    "tries": 1,
+    "seconds": 2.9
+   },
+   {
+    "task_id": "dbt_build",
+    "map_index": -1,
+    "state": "success",
+    "tries": 1,
+    "seconds": 44.6
+   },
+   {
+    "task_id": "coverage_report",
+    "map_index": -1,
+    "state": "success",
+    "tries": 1,
+    "seconds": 1.4
+   },
+   {
+    "task_id": "publish",
+    "map_index": -1,
+    "state": "success",
+    "tries": 1,
+    "seconds": 40.4
+   },
+   {
+    "task_id": "record_run",
+    "map_index": -1,
+    "state": "success",
+    "tries": 1,
+    "seconds": 1.0
+   }
+  ]
+ },
+ "daily_run": {
+  "run_id": "manual__2026-11-14T03:46:20.156659+00:00",
+  "logical_date": "2026-11-14",
+  "mode": "daily",
+  "warehouse": "duckdb",
+  "status": "no_new_filings",
+  "started_at": "2026-11-14 03:46:23.811157+00:00",
+  "finished_at": "2026-11-14 03:47:36.858057+00:00",
+  "wall_seconds": 73.0,
+  "task_timings": {
+   "record_run": {
+    "status": "success",
+    "seconds": 0.38
+   },
+   "detect_new_filings": {
+    "status": "success",
+    "seconds": 67.846
+   }
+  },
+  "changed_ciks": 0,
+  "requests": 500,
+  "retries": 0,
+  "http_429": 0,
+  "row_counts": {},
+  "publish_id": null,
+  "error": null,
+  "dbt": null,
+  "airflow_dag_run_state": "success",
+  "airflow_task_instances": [
+   {
+    "task_id": "detect_new_filings",
+    "map_index": -1,
+    "state": "success",
+    "tries": 1,
+    "seconds": 69.0
+   },
+   {
+    "task_id": "changes_found",
+    "map_index": -1,
+    "state": "success",
+    "tries": 1,
+    "seconds": 0.2
+   },
+   {
+    "task_id": "extract_companyfacts",
+    "map_index": -1,
+    "state": "skipped",
+    "tries": 0,
+    "seconds": 0.0
+   },
+   {
+    "task_id": "flatten_to_parquet",
+    "map_index": -1,
+    "state": "skipped",
+    "tries": 0,
+    "seconds": 0.0
+   },
+   {
+    "task_id": "load_war
+```
+
+### results/api_latency.json
+
+commit `6458366e7e69` · dirty `True` · generated 2026-11-14T05:16:11+00:00 · command `make load`
+
+```json
+{
+ "label": "local",
+ "note": "Gatling on the build box against the compose e2e stack (nginx -> API -> Postgres, 5-company fixture); the anonymous rate limit was raised for the run so it measures serving latency, not the limiter. Repeated reads hit the Caffeine cache keyed by data version, as they would in production.",
+ "target": "http://127.0.0.1:8082",
+ "injection": {
+  "ramp_seconds": 10,
+  "users_per_second": 30.0,
+  "steady_seconds": 60
+ },
+ "requests": 1955,
+ "errors": 0,
+ "mean_rps": 27.93,
+ "latency_ms": {
+  "min": 2.0,
+  "mean": 7.0,
+  "p50": 6.0,
+  "p75": 9.0,
+  "p95": 15.0,
+  "p99": 27.0,
+  "max": 367.0
+ },
+ "per_request_counts": {
+  "compare": {
+   "count": 206,
+   "ok": 206,
+   "ko": 0
+  },
+  "financials": {
+   "count": 461,
+   "ok": 461,
+   "ko": 0
+  },
+  "financials as_of": {
+   "count": 193,
+   "ok": 193,
+   "ko": 0
+  },
+  "profile": {
+   "count": 408,
+   "ok": 408,
+   "ko": 0
+  },
+  "search": {
+   "count": 486,
+   "ok": 486,
+   "ko": 0
+  },
+  "screener": {
+   "count": 201,
+   "ok": 201,
+   "ko": 0
+  }
+ },
+ "gatling_report": "apisimulation-20261114051425481"
+}
+```
+
+### results/backfill.json
+
+commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:31:36+00:00 · command `make backfill-extract DATE=2026-11-14`
+
+```json
+{
+ "run_date": "2026-11-14",
+ "companies": 500,
+ "companyfacts_written": 500,
+ "companyfacts_not_found": 0,
+ "filings_seen": 18121,
+ "fact_rows": 1156080,
+ "values_rounded_to_6dp": 0,
+ "raw_json_bytes": 1845000711,
+ "raw_gzip_bytes_companyfacts": 127342712,
+ "raw_gzip_bytes_submissions": 12623856,
+ "parquet_bytes": {
+  "facts": 7456861,
+  "companies": 23205,
+  "former_names": 12333,
+  "filings": 233113
+ },
+ "parquet_bytes_total": 7725512,
+ "wall_seconds": 176.8,
+ "extract_seconds": 133.5,
+ "flatten_seconds": 43.229,
+ "requests": 1000,
+ "retries": 0,
+ "http_429": 0,
+ "bytes_downloaded": 139966568,
+ "max_requests_in_any_1s_window": 8,
+ "rate_cap_per_second": 8.0,
+ "s3_bucket": "secfin-data",
+ "s3_endpoint": "moto (local)"
+}
+```
+
+### results/coverage.json
+
+commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:32:28+00:00 · command `make coverage`
+
+```json
+{
+ "warehouse": "duckdb",
+ "window": {
+  "quarters": 12,
+  "from": "2023Q3",
+  "to": "2026Q2",
+  "rule": "calendar quarter of (period_end - 45 days); window ends at the last calendar quarter whose end is at least 60 days before the newest filing"
+ },
+ "companies": 501,
+ "universe_coverage_pct": 83.75,
+ "company_quarters_present": 60418,
+ "company_quarters_expected": 72144,
+ "per_metric": [
+  {
+   "metric": "revenue",
+   "coverage_pct": 93.81,
+   "company_quarters_present": 5640,
+   "company_quarters_expected": 6012,
+   "derived_quarters": 1286,
+   "companies_with_tag_switch": 284,
+   "companies_with_no_quarters": 22
+  },
+  {
+   "metric": "cost_of_revenue",
+   "coverage_pct": 56.17,
+   "company_quarters_present": 3377,
+   "company_quarters_expected": 6012,
+   "derived_quarters": 805,
+   "companies_with_tag_switch": 151,
+   "companies_with_no_quarters": 206
+  },
+  {
+   "metric": "gross_profit",
+   "coverage_pct": 57.63,
+   "company_quarters_present": 3465,
+   "company_quarters_expected": 6012,
+   "derived_quarters": 1767,
+   "companies_with_tag_switch": 0,
+   "companies_with_no_quarters": 199
+  },
+  {
+   "metric": "operating_income",
+   "coverage_pct": 71.76,
+   "company_quarters_present": 4314,
+   "company_quarters_expected": 6012,
+   "derived_quarters": 1009,
+   "companies_with_tag_switch": 0,
+   "companies_with_no_quarters": 125
+  },
+  {
+   "metric": "net_income",
+   "coverage_pct": 93.91,
+   "company_quarters_present": 5646,
+   "company_quarters_expected": 6012,
+   "derived_quarters": 1289,
+   "companies_with_tag_switch": 138,
+   "companies_with_no_quarters": 22
+  },
+  {
+   "metric": "eps_diluted",
+   "coverage_pct": 68.86,
+   "company_quarters_present": 4140,
+   "company_quarters_expected": 6012,
+   "derived_quarters": 0,
+   "companies_with_tag_switch": 53,
+   "companies_with_no_quarters": 42
+  },
+  {
+   "metric": "total_assets",
+   "coverage_pct": 94.11,
+   "company_quarters_present": 5658,
+   "company_quarters_expected": 6012,
+   "derived_quarters": 0,
+   "companies_with_tag_switch": 0,
+   "companies_with_no_quarters": 19
+  },
+  {
+   "metric": "total_liabilities",
+   "coverage_pct": 93.43,
+   "company_quarters_present": 5617,
+   "company_quarters_expected": 6012,
+   "derived_quarters": 1783,
+   "companies_with_tag_switch": 0,
+   "companies_with_no_quarters": 22
+  },
+  {
+   "metric": "stockholders_equity",
+   "coverage_pct": 93.5,
+   "company_quarters_present": 5621,
+   "company_quarters_expected": 6012,
+   "derived_quarters": 0,
+   "companies_with_tag_switch": 288,
+   "companies_with_no_quarters": 26
+  },
+  {
+   "metric": "liabilities_and_equity",
+   "coverage_pct": 94.06,
+   "company_quarters_present": 5655,
+   "company_quarters_expected": 6012,
+   "derived_quarters": 0,
+   "companies_with_tag_switch": 0,
+   "companies_with_no_quarters": 19
+  },
+  {
+   "metric": "cash",
+   "coverage_pct": 93.95,
+   "company_quarters_present": 5648,
+   "company_quarters_expected": 6012,
+   "derived_quarters": 0,
+   "companies_with_tag_switch": 122,
+   "companies_with_no_quarters": 23
+  },
+  {
+   "metric": "operating_cash_flow",
+   "coverage_pct": 93.76,
+   "company_quarters_present": 5637,
+   "company_quarters_expected": 6012,
+   "derived_quarters": 4104,
+   "companies_with_tag_switch": 176,
+   "companies_with_no_quarters": 23
+  }
+ ],
+ "tag_switches": {
+  "count": 1212,
+  "examples": [
+   {
+    "ticker": "AAL",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "ABG",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "ABNB",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "ADNT",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "AJG",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "AMP",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "AMRZ",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "AMTM",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "ANDE",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "APO",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "ARW",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "ATH-PA",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "AXP",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "BAC",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "BEN",
+    "metric": "cash",
+    "tags_used": "CashAndCashEquivalentsAtCarryingValue, CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
+   },
+   {
+    "ticker": "BG",
+    "metric": "cash",
+
+```
+
+### results/crosscheck.json
+
+commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:32:59+00:00 · command `make crosscheck`
+
+```json
+{
+ "seed": 20261114,
+ "pool_size": 305029,
+ "sample_size": 100,
+ "matches": 100,
+ "mismatches": 0,
+ "match_rate_pct": 100.0,
+ "mismatch_reasons": {},
+ "frames_requests": 93,
+ "rows": "100 rows (see the file)",
+ "client": {
+  "requests": 93,
+  "retries": 0,
+  "http_429": 0,
+  "bytes_downloaded": 12000991,
+  "bytes_decoded": 58081140,
+  "max_requests_in_any_1s_window": 6
+ }
+}
+```
+
+### results/dbt.json
+
+commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:32:27+00:00 · command `make dbt`
+
+```json
+{
+ "target": "duckdb",
+ "dbt_version": "1.12.6",
+ "elapsed_seconds": 27.8,
+ "models": {
+  "success": 23
+ },
+ "models_total": 23,
+ "seeds": {
+  "success": 3
+ },
+ "snapshots": {
+  "success": 1
+ },
+ "tests": {
+  "pass": 103,
+  "warn": 1,
+  "fail": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests_total": 104,
+ "unit_tests": {
+  "pass": 5,
+  "fail": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "unit_tests_total": 5,
+ "not_passing": [
+  {
+   "node": "test.secfin.assert_assets_equal_liabilities_and_equity",
+   "status": "warn",
+   "failures": 217
+  }
+ ],
+ "wall_seconds": 34.9,
+ "exit_code": 0,
+ "snapshot_second_run": {
+  "snapshots": {
+   "success": 1
+  },
+  "duplicate_test": {
+   "pass": 1,
+   "warn": 0,
+   "fail": 0,
+   "error": 0,
+   "skipped": 0
+  }
+ },
+ "snapshot_rows": 501,
+ "snapshot_ciks": 501,
+ "assets_identity": {
+  "pairs": 36595,
+  "within_0_5_pct": 36378,
+  "pass_rate_pct": 99.41
+ },
+ "duckdb_path": "dev.duckdb"
+}
+```
+
+### results/dbt_fixture.json
+
+commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:34:16+00:00 · command `make dbt-fixture`
+
+```json
+{
+ "target": "ci",
+ "dbt_version": "1.12.6",
+ "elapsed_seconds": 9.6,
+ "models": {
+  "success": 23
+ },
+ "models_total": 23,
+ "seeds": {
+  "success": 3
+ },
+ "snapshots": {
+  "success": 1
+ },
+ "tests": {
+  "pass": 103,
+  "warn": 1,
+  "fail": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "tests_total": 104,
+ "unit_tests": {
+  "pass": 5,
+  "fail": 0,
+  "error": 0,
+  "skipped": 0
+ },
+ "unit_tests_total": 5,
+ "not_passing": [
+  {
+   "node": "test.secfin.assert_assets_equal_liabilities_and_equity",
+   "status": "warn",
+   "failures": 1
+  }
+ ],
+ "wall_seconds": 20.1,
+ "exit_code": 0,
+ "snapshot_second_run": {
+  "snapshots": {
+   "success": 1
+  },
+  "duplicate_test": {
+   "pass": 1,
+   "warn": 0,
+   "fail": 0,
+   "error": 0,
+   "skipped": 0
+  }
+ },
+ "snapshot_rows": 5,
+ "snapshot_ciks": 5,
+ "assets_identity": {
+  "pairs": 426,
+  "within_0_5_pct": 425,
+  "pass_rate_pct": 99.77
+ },
+ "duckdb_path": "ci.duckdb"
+}
+```
+
+### results/publish_test.json
+
+commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:34:33+00:00 · command `make publish-test`
+
+```json
+{
+ "postgres": "testcontainers postgres:18.6",
+ "warehouse": "fixture (ci.duckdb)",
+ "kill_before_swap": {
+  "signal": "SIGKILL",
+  "hook": "PUBLISH_PAUSE_BEFORE_SWAP",
+  "version_before": [
+   "1",
+   "5",
+   "5279",
+   "345027702001014.410000",
+   "15849"
+  ],
+  "version_after_kill": [
+   "1",
+   "5",
+   "5279",
+   "345027702001014.410000",
+   "15849"
+  ],
+  "publish_log_rows_before": 1,
+  "publish_log_rows_after_kill": 1,
+  "leftover_tables_dropped_on_rerun": 8,
+  "rerun_publish_id": 2,
+  "index_names_stable": true,
+  "passed": true
+ },
+ "kill_in_swap": {
+  "signal": "SIGKILL",
+  "hook": "PUBLISH_PAUSE_IN_SWAP",
+  "version_before": [
+   "2",
+   "4",
+   "4236",
+   "335355467000899.650000",
+   "12667"
+  ],
+  "version_after_kill": [
+   "2",
+   "4",
+   "4236",
+   "335355467000899.650000",
+   "12667"
+  ],
+  "publish_log_rows_before": 2,
+  "publish_log_rows_after_kill": 2,
+  "rerun_publish_id": 3,
+  "passed": true
+ },
+ "concurrent_reads": {
+  "reader_threads": 20,
+  "reads_attempted": 2798,
+  "reads_ok": 2798,
+  "errors": 0,
+  "distinct_versions_seen": 2,
+  "reads_old_version": 2306,
+  "reads_new_version": 492,
+  "mixed_or_empty_reads": 0,
+  "publish_seconds": 4.078,
+  "swap_seconds": 0.711,
+  "swap_lock_retries": 0,
+  "read_latency_ms_p50": 26.18,
+  "read_latency_ms_max": 781.23,
+  "passed": true
+ }
+}
+```
+
+### results/publish_test_api.json
+
+commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:37:03+00:00 · command `make publish-test-api`
+
+```json
+{
+ "api": "http://127.0.0.1:8080",
+ "signal": "SIGKILL",
+ "hook": "PUBLISH_PAUSE_BEFORE_SWAP",
+ "x_data_version_before": "4",
+ "status_after_kill": 200,
+ "x_data_version_after_kill": "4",
+ "same_rows_after_kill": true,
+ "rerun_publish_id": 5,
+ "dropped_leftovers": 8,
+ "x_data_version_after_rerun": "5",
+ "passed": true
+}
+```
+
+### results/tests.json
+
+commit `6458366e7e69` · dirty `True` · generated 2026-11-14T05:42:14+00:00 · command `make tests-json`
+
+```json
+{
+ "suites": {
+  "pipeline_pytest": {
+   "tests": 26,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "passed": 26
+  },
+  "dbt_full_universe": {
+   "target": "duckdb",
+   "data_tests": {
+    "pass": 98,
+    "warn": 1,
+    "fail": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "unit_tests": {
+    "pass": 5,
+    "fail": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "models": 21,
+   "from": "results/dbt.json"
+  },
+  "dbt_fixture": {
+   "target": "ci",
+   "data_tests": {
+    "pass": 103,
+    "warn": 1,
+    "fail": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "unit_tests": {
+    "pass": 5,
+    "fail": 0,
+    "error": 0,
+    "skipped": 0
+   },
+   "models": 23,
+   "from": "results/dbt_fixture.json"
+  },
+  "api_mvn_verify": {
+   "tests": 38,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "passed": 38,
+   "by_class": {
+    "ArchitectureTest": 4,
+    "ApiIntegrationTest": 11,
+    "KeysetPagingProperties": 2,
+    "OpenApiExportTest": 1,
+    "ClientIpResolverTest": 6,
+    "CursorCodecTest": 4,
+    "WebSliceTest": 10
+   }
+  },
+  "api_jacoco": {
+   "lines_covered": 665,
+   "lines_total": 723,
+   "line_coverage_pct": 92.0
+  },
+  "web_unit_vitest": {
+   "test_files": 5,
+   "passed": 13,
+   "failures": 0,
+   "tests": 13
+  },
+  "e2e_cypress_axe": {
+   "tests": 8,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "passed": 8
+  }
+ },
+ "missing": [],
+ "note": "live SEC contract tests (marker live) and the load test are reported separately"
+}
+```
+
+### results/universe.json
+
+commit `a958d9a636ef` · dirty `False` · generated 2026-11-14T06:28:24+00:00 · command `make universe`
+
+```json
+{
+ "count": 500,
+ "frame": "CY2025",
+ "listed_ciks_nyse_nasdaq": 6030,
+ "frame_rows_per_tag": {
+  "Revenues": 2261,
+  "RevenueFromContractWithCustomerExcludingAssessedTax": 2715,
+  "RevenueFromContractWithCustomerIncludingAssessedTax": 665,
+  "SalesRevenueNet": 0
+ },
+ "revenue_tags_used": {
+  "Revenues": 249,
+  "RevenueFromContractWithCustomerExcludingAssessedTax": 231,
+  "RevenueFromContractWithCustomerIncludingAssessedTax": 20,
+  "SalesRevenueNet": 0
+ },
+ "smallest_revenue_in_universe": "8004200000",
+ "client": {
+  "requests": 5,
+  "retries": 0,
+  "http_429": 0,
+  "bytes_downloaded": 352493,
+  "bytes_decoded": 1386360,
+  "max_requests_in_any_1s_window": 5
+ },
+ "universe_csv": "pipeline/universe/universe.csv",
+ "date": "2026-11-14"
+}
+```
+
 <!-- results:end -->
 
 ## 3. Screenshots (docs/screenshots/, taken by Cypress from the running app with real data)
