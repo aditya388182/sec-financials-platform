@@ -92,10 +92,12 @@ def cmd_backfill(args: argparse.Namespace, settings: Settings) -> None:
         "max_requests_in_any_1s_window": client.stats.max_requests_in_any_second(),
         "rate_cap_per_second": settings.sec_rate_per_second,
         "s3_bucket": settings.data_bucket,
-        "s3_endpoint": "moto (local)" if settings.s3_endpoint_url else "aws",
+        "s3_endpoint": "none (local folder)" if settings.lake_backend == "local"
+        else "moto (local)" if settings.s3_endpoint_url else "aws",
     }
     if not args.no_result:
-        write_result("backfill", payload, command=f"make backfill-extract DATE={run_date.isoformat()}")
+        target = "backfill-extract-local" if settings.lake_backend == "local" else "backfill-extract"
+        write_result("backfill", payload, command=f"make {target} DATE={run_date.isoformat()}")
     print(
         json.dumps(
             {

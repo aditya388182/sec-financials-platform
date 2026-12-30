@@ -46,6 +46,10 @@ universe: ## Select the ~500-company universe from SEC frames -> pipeline/univer
 backfill-extract: infra-local ## Full extract of the universe to moto S3 + local Parquet -> results/backfill.json
 	$(ENV) $(UVRUN) secfin backfill-extract --date $(DATE)
 
+.PHONY: backfill-extract-local
+backfill-extract-local: ## Full extract into data/lake only (no Docker, no S3, no Postgres) -> results/backfill.json
+	LAKE_BACKEND=local $(ENV) $(UVRUN) secfin backfill-extract --date $(DATE) --ignore-state
+
 fixture: ## Build the committed 5-company fixture (data/fixtures, pipeline/fixtures/sec) from archived responses
 	$(ENV) $(UVRUN) python $(ROOT)/scripts/build_fixture.py --date $(DATE)
 

@@ -51,7 +51,7 @@ class Lake:
     def __init__(self, settings: Settings, s3_client: Any | None = None, use_s3: bool = True) -> None:
         self.bucket = settings.data_bucket
         self.local_root = settings.local_data_dir
-        self.use_s3 = use_s3
+        self.use_s3 = use_s3 and settings.lake_backend != "local"
         self._s3 = s3_client
         self._settings = settings
 
