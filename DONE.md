@@ -709,26 +709,26 @@ commit `efd28000b80f` · dirty `False` · generated 2026-12-31T00:25:05+00:00 ·
 
 ### results/crosscheck.json
 
-commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:32:59+00:00 · command `make crosscheck`
+commit `47347321b81c` · dirty `False` · generated 2026-12-31T00:32:19+00:00 · command `make crosscheck`
 
 ```json
 {
  "seed": 20261114,
- "pool_size": 305029,
+ "pool_size": 305415,
  "sample_size": 100,
  "matches": 100,
  "mismatches": 0,
  "match_rate_pct": 100.0,
  "mismatch_reasons": {},
- "frames_requests": 93,
+ "frames_requests": 96,
  "rows": "100 rows (see the file)",
  "client": {
-  "requests": 93,
+  "requests": 96,
   "retries": 0,
   "http_429": 0,
-  "bytes_downloaded": 12000991,
-  "bytes_decoded": 58081140,
-  "max_requests_in_any_1s_window": 6
+  "bytes_downloaded": 11599771,
+  "bytes_decoded": 56351015,
+  "max_requests_in_any_1s_window": 7
  }
 }
 ```
