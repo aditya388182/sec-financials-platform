@@ -370,3 +370,18 @@ facts, or, from 20 companies up, if under 80% of companies have facts or the mea
 the raw tables fails on zero facts. The limits are loose on purpose (a normal full run has thousands of rows per company).
 `make reflatten` redid flatten from the saved raw files and corrected `results/backfill.json`; its extraction figures are
 from the original SEC run.
+
+## D-052 Why the 2026-12-30 results differ from the 2026-11-14 ones (2026-12-30)
+Evidence: the frozen input was rebuilt on DuckDB a second time with only rows filed by 2026-11-13 (in a scratch folder).
+- **Newer filings.** 2,783 of 1,158,863 facts were filed after 2026-11-13. Without them the fact count is 1,156,080,
+  exactly the old backfill's.
+- **Coverage 83.75 -> 83.56%.** The 12-quarter window moved from 2023Q3-2026Q2 to 2023Q4-2026Q3 (D-020). With the
+  date-cut data it is 83.72% on the old window.
+- **One company less (501 -> 500).** The old dbt and coverage results were made before D-043, while Kenvue's old rows
+  were still in the warehouse: 72,144 expected company-quarters against 72,000 (144 = one company), and 625 more raw
+  fact rows than that day's backfill had extracted.
+- **dbt tests 103 -> 105 passing.** D-043 added the two `raw.universe` key tests after that results file was written.
+- **Filings 18,121 -> 18,035**, although 67 are newer. Likely `filings.recent` in SEC's submissions files dropping
+  older entries; **not verified**, the old files are gone. Fact values do not depend on this list (D-012).
+- Unchanged: assets identity 99.41%, 19 companies without financials, 1 warn.
+Not regenerated (they need Docker): publish proofs, Airflow runs, load test, e2e and tests.json, still from 2026-11-14.

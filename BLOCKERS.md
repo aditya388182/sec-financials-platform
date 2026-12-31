@@ -6,18 +6,16 @@ Nothing here was run by Claude Code: no `terraform apply`, no push, no AWS or Sn
 
 ---
 
-## B-0 Rebuild and freeze the data (once; calls SEC)
+## B-0 Cross-check against SEC frames (once; calls SEC)
 
-Claude Code could not run this: a privacy plugin on the Mac refuses any command of Claude's that carries your email
-address as the SEC client identity. In the Claude Code prompt, type `!` followed by (with your own contact):
+The data was rebuilt and frozen in `data/frozen/2026-12-30/` (all dbt tests pass). Only the cross-check is left, and
+Claude Code cannot run it: a privacy plugin on the Mac refuses commands of Claude's that carry your email address.
+`results/crosscheck.json` is still the 2026-11-14 one until you run, in a terminal at the repo root:
 
 ```bash
-SEC_USER_AGENT="<name> <email>" make rebuild-data DATE=2026-12-30
+SEC_USER_AGENT="<name> <email>" make crosscheck readme done
+git add results/crosscheck.json README.md DONE.md && git commit -m "results: cross-check on the 2026-12-30 data"
 ```
-
-It extracts the 500 companies into `data/lake/`, freezes `data/frozen/2026-12-30/`, builds DuckDB, writes
-`results/{backfill,dbt,coverage,crosscheck}.json`. Then ask Claude to check and commit it. (A terminal of your own works
-too, run from the repo root.) Do this **before** creating `.env`.
 
 ## B-1 Phase 7a: BigQuery first, then Snowflake
 

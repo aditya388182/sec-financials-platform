@@ -1,0 +1,32 @@
+{
+  "run_date": "2026-12-30",
+  "frozen_at_utc": "2026-12-31T00:24:38+00:00",
+  "commit": "efd28000b80f68114629b87f61420b2142b0b99a",
+  "dirty": false,
+  "files": {
+    "facts.parquet": {
+      "sha256": "c5cd04da5e9473adeaa06223a1730a89eb0395eb4ade2ffbcb8453a162019c3a",
+      "bytes": 7453156,
+      "rows": 1158863
+    },
+    "companies.parquet": {
+      "sha256": "9c1542e55b5441130832c2952a340623866b52cf225973b9560a545cef883cb1",
+      "bytes": 23178,
+      "rows": 500
+    },
+    "former_names.parquet": {
+      "sha256": "581108bca7e24c7a15452c83729263a6241cda34070be0ba2cc4e99cbfa917c5",
+      "bytes": 12400,
+      "rows": 477
+    },
+    "filings.parquet": {
+      "sha256": "1d5c51c2e9f5ad6846742d19b7d2f329a0f248e1d69036e9a4bf9f3e0a3bfc3d",
+      "bytes": 231715,
+      "rows": 18035
+    },
+    "universe.csv": {
+      "sha256": "a1638ab007d5a19911028b0d14dd0464b51ffa924c0b35c28cb3b26ee88c5686",
+      "bytes": 43911
+    }
+  }
+}
