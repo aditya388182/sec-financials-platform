@@ -92,10 +92,12 @@ def cmd_backfill(args: argparse.Namespace, settings: Settings) -> None:
         "max_requests_in_any_1s_window": client.stats.max_requests_in_any_second(),
         "rate_cap_per_second": settings.sec_rate_per_second,
         "s3_bucket": settings.data_bucket,
-        "s3_endpoint": "moto (local)" if settings.s3_endpoint_url else "aws",
+        "s3_endpoint": "none (local folder)" if settings.lake_backend == "local"
+        else "moto (local)" if settings.s3_endpoint_url else "aws",
     }
     if not args.no_result:
-        write_result("backfill", payload, command=f"make backfill-extract DATE={run_date.isoformat()}")
+        target = "backfill-extract-local" if settings.lake_backend == "local" else "backfill-extract"
+        write_result("backfill", payload, command=f"make {target} DATE={run_date.isoformat()}")
     print(
         json.dumps(
             {
@@ -104,6 +106,39 @@ def cmd_backfill(args: argparse.Namespace, settings: Settings) -> None:
             }
         )
     )
+
+
+def cmd_reflatten(args: argparse.Namespace, settings: Settings) -> None:
+    """Flatten an already extracted run again, from the saved raw files (no SEC requests), and correct
+    results/backfill.json: the extraction figures stay as measured then, the flatten figures are replaced."""
+    run_date = args.date
+    lake = Lake(settings)
+    path = settings.results_dir / "backfill.json"
+    old = json.loads(path.read_text())
+    if old["run_date"] != run_date.isoformat():
+        raise SystemExit(f"{path} is for {old['run_date']}, not {run_date}")
+    flat = steps.step_flatten(settings, run_date, lake=lake)
+    ex = [e for m in steps.extract_manifests(lake, run_date) for e in m["extractions"]]
+    keep = {k: v for k, v in old.items() if k not in ("commit", "dirty", "generated_at_utc", "command")}
+    keep.update({
+        "companyfacts_written": sum(e["status"] == "written" for e in ex),
+        "companyfacts_not_found": sum(e["status"] == "not_found" for e in ex),
+        "fact_rows": flat["fact_rows"],
+        "values_rounded_to_6dp": flat["values_rounded_to_6dp"],
+        "raw_json_bytes": sum(e["json_bytes"] for e in ex),
+        "raw_gzip_bytes_companyfacts": sum(e["stored_bytes"] for e in ex),
+        "parquet_bytes": flat["parquet_bytes"],
+        "parquet_bytes_total": sum(flat["parquet_bytes"].values()),
+        "flatten_seconds": flat["seconds"],
+        "wall_seconds": round(old["extract_seconds"] + flat["seconds"], 1),
+        "extraction_measured_at": {k: old.get("extraction_measured_at", old)[k]
+                                   for k in ("commit", "generated_at_utc")},
+        "note": "extraction figures (requests, bytes downloaded, extract_seconds) are from the SEC run in "
+                "extraction_measured_at; flatten ran again from its saved files; wall_seconds is the sum of the two",
+    })
+    write_result("backfill", keep, command=f"make reflatten DATE={run_date.isoformat()}",
+                 results_dir=settings.results_dir)
+    print(json.dumps({k: flat[k] for k in ("companyfacts_flattened", "fact_rows", "filings")}))
 
 
 def cmd_detect(args: argparse.Namespace, settings: Settings) -> None:
@@ -129,31 +164,60 @@ def cmd_load(args: argparse.Namespace, settings: Settings) -> None:
 
     from secfin_pipeline import load as ld
 
-    if args.fixture:
+    frozen = {}
+    if args.frozen:
+        from secfin_pipeline.freeze import frozen_files, verify
+
+        manifest = verify(Path(args.frozen))
+        files, rebuild = frozen_files(Path(args.frozen), manifest["run_date"]), True
+        frozen = {"universe_csv": Path(args.frozen) / "universe.csv", "input_sha256": manifest["input_sha256"]}
+    elif args.fixture:
         files, rebuild = ld.fixture_files(Path(args.fixture)), True
     elif args.rebuild:
         files, rebuild = ld.all_files(Lake(settings)), True
     else:
         files, rebuild = ld.run_files(Lake(settings), args.date), False
     if settings.warehouse == "snowflake":
-        counts = ld.load_snowflake(files)
+        counts = ld.load_snowflake(files, rebuild=rebuild, **frozen)
+    elif settings.warehouse == "bigquery":
+        counts = ld.load_bigquery(files, **frozen)
+    elif settings.warehouse == "duckdb":
+        counts = ld.load_duckdb(settings.duckdb_path, files, rebuild=rebuild, **frozen)
     else:
-        counts = ld.load_duckdb(settings.duckdb_path, files, rebuild=rebuild)
-    print(json.dumps({"warehouse": settings.warehouse, "rows": counts}))
+        raise ValueError(f"unknown WAREHOUSE {settings.warehouse!r}")
+    print(json.dumps({"warehouse": settings.warehouse, "input_sha256": frozen.get("input_sha256"), "rows": counts}))
+
+
+def cmd_freeze(args: argparse.Namespace, settings: Settings) -> None:
+    from secfin_pipeline.freeze import freeze, verify
+    from secfin_pipeline.settings import REPO_ROOT
+
+    out = freeze(Lake(settings), args.date, settings.universe_csv, REPO_ROOT / "data" / "frozen")
+    print(json.dumps({"frozen": str(out), "input_sha256": verify(out)["input_sha256"]}))
 
 
 def cmd_dbt(args: argparse.Namespace, settings: Settings) -> None:
     from secfin_pipeline.coverage import assets_identity
     from secfin_pipeline.dbt_runner import run_dbt
 
+    if settings.warehouse == "bigquery":
+        # A second snapshot is a MERGE, and the sandbox has no DML: always build the snapshot from scratch.
+        from secfin_pipeline.load import bigquery_client
+
+        client = bigquery_client()
+        client.delete_table(f"{client.project}.snapshots.snap_companies", not_found_ok=True)
     summary = run_dbt(settings, ["build"])
     # The snapshot must survive a second run without duplicates (SPEC 11): run it again, then its test.
-    snap2 = run_dbt(settings, ["snapshot"])
-    rerun_test = run_dbt(settings, ["test", "--select", "assert_snapshot_no_duplicates"])
+    if settings.warehouse == "bigquery":
+        second_run: Any = "not run: the BigQuery sandbox has no DML, and a second snapshot is a MERGE"
+    else:
+        snap2 = run_dbt(settings, ["snapshot"])
+        rerun_test = run_dbt(settings, ["test", "--select", "assert_snapshot_no_duplicates"])
+        second_run = {"snapshots": snap2["snapshots"], "duplicate_test": rerun_test["tests"]}
     from secfin_pipeline.warehouse import query
 
     snap_rows = query(settings, "select count(*) as n, count(distinct cik) as ciks from snapshots.snap_companies")[0]
-    summary["snapshot_second_run"] = {"snapshots": snap2["snapshots"], "duplicate_test": rerun_test["tests"]}
+    summary["snapshot_second_run"] = second_run
     summary["snapshot_rows"] = int(snap_rows["n"])
     summary["snapshot_ciks"] = int(snap_rows["ciks"])
     summary["assets_identity"] = assets_identity(settings)
@@ -208,6 +272,9 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--ignore-state", action="store_true", help="do not read pipeline.filing_state")
     b.add_argument("--no-result", action="store_true")
     b.set_defaults(fn=cmd_backfill)
+    r = sub.add_parser("reflatten", help="flatten a saved run again, without calling SEC")
+    r.add_argument("--date", type=_date, required=True)
+    r.set_defaults(fn=cmd_reflatten)
     for name, fn in (
         ("detect", cmd_detect),
         ("extract", cmd_extract),
@@ -222,8 +289,12 @@ def build_parser() -> argparse.ArgumentParser:
     ld = sub.add_parser("load", help="load Parquet into the warehouse raw schema")
     ld.add_argument("--date", type=_date)
     ld.add_argument("--rebuild", action="store_true", help="recreate raw tables from every Parquet in the lake")
+    ld.add_argument("--frozen", help="load a frozen input directory (checksums verified)")
     ld.add_argument("--fixture", help="load the committed fixture directory instead of the lake")
     ld.set_defaults(fn=cmd_load)
+    fz = sub.add_parser("freeze", help="copy one run's Parquet to data/frozen/<date> with checksums")
+    fz.add_argument("--date", type=_date, required=True)
+    fz.set_defaults(fn=cmd_freeze)
     d = sub.add_parser("dbt", help="dbt build + snapshot rerun; writes results/dbt.json")
     d.add_argument("--no-result", action="store_true")
     d.add_argument("--result-name", default="dbt")

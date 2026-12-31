@@ -63,7 +63,7 @@ select
     fiscal_year,
     fiscal_year_end_date,
     fiscal_quarter,
-    cast({{ dbt.dateadd('day', 1, 'prev_end') }} as date) as period_start,
+    cast({{ add_days(1, 'prev_end') }} as date) as period_start,
     period_end,
     val_0 - val_1 as val,
     accn,

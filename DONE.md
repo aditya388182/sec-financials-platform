@@ -45,14 +45,14 @@ Summary table (same generator as the README):
 |---|---|---|
 | Universe (companies) | 500 | universe.json |
 | Revenue frame used | CY2025 | universe.json |
-| Fact rows in the full backfill | 1,156,080 | backfill.json |
+| Fact rows in the full backfill | 1,158,863 | backfill.json |
 | SEC requests in the backfill | 1,000 | backfill.json |
 | Highest SEC requests in any 1 s window (cap 8) | 8 | backfill.json |
-| Backfill wall time (s) | 176.8 | backfill.json |
-| dbt data tests on the full universe (pass / warn / fail) | 103 / 1 / 0 | dbt.json |
+| Backfill wall time (s) | 155.6 | backfill.json |
+| dbt data tests on the full universe (pass / warn / fail) | 105 / 1 / 0 | dbt.json |
 | dbt unit tests passing | 5 | dbt.json |
 | Assets = liabilities + equity within 0.5% (pass rate %) | 99.41 | dbt.json |
-| Coverage of the last 12 quarters (% of company-quarters) | 83.75 | coverage.json |
+| Coverage of the last 12 quarters (% of company-quarters) | 83.56 | coverage.json |
 | Frames cross-check matches (of sample) | 100 / 100 | crosscheck.json |
 | Kill-mid-publish: old version kept | True | publish_test.json |
 | Kill-mid-publish against the API: 200 with the old X-Data-Version | True | publish_test_api.json |
@@ -65,6 +65,10 @@ Summary table (same generator as the README):
 | Cypress e2e tests (axe on every page) | 8 | tests.json |
 | API latency p50 / p95 / p99 ms (local Gatling) | 6.0 / 15.0 / 27.0 | api_latency.json |
 | Full Airflow DAG run (status, wall s) | success, 279.7 | airflow_run.json |
+| dbt on BigQuery, data tests (pass / warn / fail) | MISSING / MISSING / MISSING | dbt_bigquery.json |
+| BigQuery vs DuckDB marts match exactly | MISSING | adapter_diff.json |
+| BigQuery bytes processed, one company series: plain / partitioned and clustered | MISSING / MISSING | bigquery_cost.json |
+| dbt on Snowflake, data tests (pass / warn / fail) | MISSING / MISSING / MISSING | dbt_snowflake.json |
 | Snowflake vs DuckDB marts match exactly | MISSING | adapter_diff.json (Phase 7a) |
 | Snowflake credits used | MISSING | snowflake_cost.json (Phase 7a) |
 | Production smoke test passed | MISSING | deploy_smoke.json (Phase 7b) |
@@ -73,7 +77,7 @@ Resume bullets as `make bullets` prints them:
 
 - Built a Java 21 Spring Boot REST API with a layered controller-service-repository design and dependency injection: keyset pagination, ETag caching, API-key rate limiting, and Flyway migrations (38 JUnit/Testcontainers/jqwik/ArchUnit tests, 92.0% line coverage, p95 15.0 ms in a local load test).
 - Built an Angular (RxJS) frontend for company search and financial charts (13 unit tests, 8 Cypress end-to-end tests with axe accessibility checks); JUnit 5 and Testcontainers integration tests; deployed to ECS Fargate with Terraform and GitHub Actions (production smoke test passed: MISSING).
-- Data: a daily Airflow pipeline loads SEC filings for 500 companies (1,156,080 facts) into DuckDB (Snowflake adapter diff: MISSING); dbt models with 103 data-quality tests and 5 unit tests (83.75% quarter coverage) publish to PostgreSQL by atomic table swap, proven by a kill-mid-publish test (passed: True; 2,798 concurrent reads, 0 errors).
+- Data: a daily Airflow pipeline loads SEC filings for 500 companies (1,158,863 facts) into DuckDB (Snowflake adapter diff: MISSING); dbt models with 105 data-quality tests and 5 unit tests (83.56% quarter coverage) publish to PostgreSQL by atomic table swap, proven by a kill-mid-publish test (passed: True; 2,798 concurrent reads, 0 errors).
 
 Every results file, verbatim (long lists shortened):
 
@@ -453,170 +457,175 @@ commit `6458366e7e69` · dirty `True` · generated 2026-11-14T05:16:11+00:00 · 
 
 ### results/backfill.json
 
-commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:31:36+00:00 · command `make backfill-extract DATE=2026-11-14`
+commit `efd28000b80f` · dirty `False` · generated 2026-12-31T00:24:38+00:00 · command `make reflatten DATE=2026-12-30`
 
 ```json
 {
- "run_date": "2026-11-14",
+ "run_date": "2026-12-30",
  "companies": 500,
  "companyfacts_written": 500,
  "companyfacts_not_found": 0,
- "filings_seen": 18121,
- "fact_rows": 1156080,
+ "filings_seen": 18035,
+ "fact_rows": 1158863,
  "values_rounded_to_6dp": 0,
- "raw_json_bytes": 1845000711,
- "raw_gzip_bytes_companyfacts": 127342712,
- "raw_gzip_bytes_submissions": 12623856,
+ "raw_json_bytes": 1849905656,
+ "raw_gzip_bytes_companyfacts": 127715099,
+ "raw_gzip_bytes_submissions": 12653194,
  "parquet_bytes": {
-  "facts": 7456861,
-  "companies": 23205,
-  "former_names": 12333,
-  "filings": 233113
+  "facts": 7453156,
+  "companies": 23178,
+  "former_names": 12400,
+  "filings": 231715
  },
- "parquet_bytes_total": 7725512,
- "wall_seconds": 176.8,
- "extract_seconds": 133.5,
- "flatten_seconds": 43.229,
+ "parquet_bytes_total": 7720449,
+ "wall_seconds": 155.6,
+ "extract_seconds": 132.8,
+ "flatten_seconds": 22.838,
  "requests": 1000,
  "retries": 0,
  "http_429": 0,
- "bytes_downloaded": 139966568,
+ "bytes_downloaded": 140368293,
  "max_requests_in_any_1s_window": 8,
  "rate_cap_per_second": 8.0,
  "s3_bucket": "secfin-data",
- "s3_endpoint": "moto (local)"
+ "s3_endpoint": "none (local folder)",
+ "extraction_measured_at": {
+  "commit": "2e459b86b4dfff47639e9d60fc1d3040b74d7ffd",
+  "generated_at_utc": "2026-12-31T00:19:19+00:00"
+ },
+ "note": "extraction figures (requests, bytes downloaded, extract_seconds) are from the SEC run in extraction_measured_at; flatten ran again from its saved files; wall_seconds is the sum of the two"
 }
 ```
 
 ### results/coverage.json
 
-commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:32:28+00:00 · command `make coverage`
+commit `efd28000b80f` · dirty `False` · generated 2026-12-31T00:25:05+00:00 · command `make coverage`
 
 ```json
 {
  "warehouse": "duckdb",
  "window": {
   "quarters": 12,
-  "from": "2023Q3",
-  "to": "2026Q2",
+  "from": "2023Q4",
+  "to": "2026Q3",
   "rule": "calendar quarter of (period_end - 45 days); window ends at the last calendar quarter whose end is at least 60 days before the newest filing"
  },
- "companies": 501,
- "universe_coverage_pct": 83.75,
- "company_quarters_present": 60418,
- "company_quarters_expected": 72144,
+ "companies": 500,
+ "universe_coverage_pct": 83.56,
+ "company_quarters_present": 60165,
+ "company_quarters_expected": 72000,
  "per_metric": [
   {
    "metric": "revenue",
-   "coverage_pct": 93.81,
-   "company_quarters_present": 5640,
-   "company_quarters_expected": 6012,
-   "derived_quarters": 1286,
+   "coverage_pct": 93.62,
+   "company_quarters_present": 5617,
+   "company_quarters_expected": 6000,
+   "derived_quarters": 1285,
    "companies_with_tag_switch": 284,
    "companies_with_no_quarters": 22
   },
   {
    "metric": "cost_of_revenue",
-   "coverage_pct": 56.17,
-   "company_quarters_present": 3377,
-   "company_quarters_expected": 6012,
-   "derived_quarters": 805,
+   "coverage_pct": 56.08,
+   "company_quarters_present": 3365,
+   "company_quarters_expected": 6000,
+   "derived_quarters": 804,
    "companies_with_tag_switch": 151,
-   "companies_with_no_quarters": 206
+   "companies_with_no_quarters": 207
   },
   {
    "metric": "gross_profit",
-   "coverage_pct": 57.63,
-   "company_quarters_present": 3465,
-   "company_quarters_expected": 6012,
-   "derived_quarters": 1767,
+   "coverage_pct": 57.53,
+   "company_quarters_present": 3452,
+   "company_quarters_expected": 6000,
+   "derived_quarters": 1757,
    "companies_with_tag_switch": 0,
-   "companies_with_no_quarters": 199
+   "companies_with_no_quarters": 200
   },
   {
    "metric": "operating_income",
-   "coverage_pct": 71.76,
-   "company_quarters_present": 4314,
-   "company_quarters_expected": 6012,
-   "derived_quarters": 1009,
+   "coverage_pct": 71.42,
+   "company_quarters_present": 4285,
+   "company_quarters_expected": 6000,
+   "derived_quarters": 1005,
    "companies_with_tag_switch": 0,
-   "companies_with_no_quarters": 125
+   "companies_with_no_quarters": 126
   },
   {
    "metric": "net_income",
-   "coverage_pct": 93.91,
-   "company_quarters_present": 5646,
-   "company_quarters_expected": 6012,
-   "derived_quarters": 1289,
+   "coverage_pct": 93.72,
+   "company_quarters_present": 5623,
+   "company_quarters_expected": 6000,
+   "derived_quarters": 1288,
    "companies_with_tag_switch": 138,
    "companies_with_no_quarters": 22
   },
   {
    "metric": "eps_diluted",
-   "coverage_pct": 68.86,
-   "company_quarters_present": 4140,
-   "company_quarters_expected": 6012,
+   "coverage_pct": 68.55,
+   "company_quarters_present": 4113,
+   "company_quarters_expected": 6000,
    "derived_quarters": 0,
    "companies_with_tag_switch": 53,
-   "companies_with_no_quarters": 42
+   "companies_with_no_quarters": 41
   },
   {
    "metric": "total_assets",
-   "coverage_pct": 94.11,
-   "company_quarters_present": 5658,
-   "company_quarters_expected": 6012,
+   "coverage_pct": 93.98,
+   "company_quarters_present": 5639,
+   "company_quarters_expected": 6000,
    "derived_quarters": 0,
    "companies_with_tag_switch": 0,
    "companies_with_no_quarters": 19
   },
   {
    "metric": "total_liabilities",
-   "coverage_pct": 93.43,
-   "company_quarters_present": 5617,
-   "company_quarters_expected": 6012,
-   "derived_quarters": 1783,
+   "coverage_pct": 93.35,
+   "company_quarters_present": 5601,
+   "company_quarters_expected": 6000,
+   "derived_quarters": 1764,
    "companies_with_tag_switch": 0,
    "companies_with_no_quarters": 22
   },
   {
    "metric": "stockholders_equity",
-   "coverage_pct": 93.5,
-   "company_quarters_present": 5621,
-   "company_quarters_expected": 6012,
+   "coverage_pct": 93.25,
+   "company_quarters_present": 5595,
+   "company_quarters_expected": 6000,
    "derived_quarters": 0,
    "companies_with_tag_switch": 288,
    "companies_with_no_quarters": 26
   },
   {
    "metric": "liabilities_and_equity",
-   "coverage_pct": 94.06,
-   "company_quarters_present": 5655,
-   "company_quarters_expected": 6012,
+   "coverage_pct": 93.97,
+   "company_quarters_present": 5638,
+   "company_quarters_expected": 6000,
    "derived_quarters": 0,
    "companies_with_tag_switch": 0,
    "companies_with_no_quarters": 19
   },
   {
    "metric": "cash",
-   "coverage_pct": 93.95,
-   "company_quarters_present": 5648,
-   "company_quarters_expected": 6012,
+   "coverage_pct": 93.77,
+   "company_quarters_present": 5626,
+   "company_quarters_expected": 6000,
    "derived_quarters": 0,
-   "companies_with_tag_switch": 122,
+   "companies_with_tag_switch": 121,
    "companies_with_no_quarters": 23
   },
   {
    "metric": "operating_cash_flow",
-   "coverage_pct": 93.76,
-   "company_quarters_present": 5637,
-   "company_quarters_expected": 6012,
-   "derived_quarters": 4104,
-   "companies_with_tag_switch": 176,
+   "coverage_pct": 93.52,
+   "company_quarters_present": 5611,
+   "company_quarters_expected": 6000,
+   "derived_quarters": 4082,
+   "companies_with_tag_switch": 175,
    "companies_with_no_quarters": 23
   }
  ],
  "tag_switches": {
-  "count": 1212,
+  "count": 1210,
   "examples": [
    {
     "ticker": "AAL",
@@ -696,44 +705,43 @@ commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:32:28+00:00 ·
    {
     "ticker": "BG",
     "metric": "cash",
-
 ```
 
 ### results/crosscheck.json
 
-commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:32:59+00:00 · command `make crosscheck`
+commit `47347321b81c` · dirty `False` · generated 2026-12-31T00:32:19+00:00 · command `make crosscheck`
 
 ```json
 {
  "seed": 20261114,
- "pool_size": 305029,
+ "pool_size": 305415,
  "sample_size": 100,
  "matches": 100,
  "mismatches": 0,
  "match_rate_pct": 100.0,
  "mismatch_reasons": {},
- "frames_requests": 93,
+ "frames_requests": 96,
  "rows": "100 rows (see the file)",
  "client": {
-  "requests": 93,
+  "requests": 96,
   "retries": 0,
   "http_429": 0,
-  "bytes_downloaded": 12000991,
-  "bytes_decoded": 58081140,
-  "max_requests_in_any_1s_window": 6
+  "bytes_downloaded": 11599771,
+  "bytes_decoded": 56351015,
+  "max_requests_in_any_1s_window": 7
  }
 }
 ```
 
 ### results/dbt.json
 
-commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:32:27+00:00 · command `make dbt`
+commit `efd28000b80f` · dirty `False` · generated 2026-12-31T00:25:04+00:00 · command `make frozen-duckdb`
 
 ```json
 {
  "target": "duckdb",
  "dbt_version": "1.12.6",
- "elapsed_seconds": 27.8,
+ "elapsed_seconds": 13.0,
  "models": {
   "success": 23
  },
@@ -745,13 +753,13 @@ commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:32:27+00:00 ·
   "success": 1
  },
  "tests": {
-  "pass": 103,
+  "pass": 105,
   "warn": 1,
   "fail": 0,
   "error": 0,
   "skipped": 0
  },
- "tests_total": 104,
+ "tests_total": 106,
  "unit_tests": {
   "pass": 5,
   "fail": 0,
@@ -766,7 +774,7 @@ commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:32:27+00:00 ·
    "failures": 217
   }
  ],
- "wall_seconds": 34.9,
+ "wall_seconds": 16.9,
  "exit_code": 0,
  "snapshot_second_run": {
   "snapshots": {
@@ -780,11 +788,11 @@ commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:32:27+00:00 ·
    "skipped": 0
   }
  },
- "snapshot_rows": 501,
- "snapshot_ciks": 501,
+ "snapshot_rows": 500,
+ "snapshot_ciks": 500,
  "assets_identity": {
-  "pairs": 36595,
-  "within_0_5_pct": 36378,
+  "pairs": 36663,
+  "within_0_5_pct": 36446,
   "pass_rate_pct": 99.41
  },
  "duckdb_path": "dev.duckdb"
@@ -793,13 +801,13 @@ commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:32:27+00:00 ·
 
 ### results/dbt_fixture.json
 
-commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:34:16+00:00 · command `make dbt-fixture`
+commit `19d298f6aae7` · dirty `False` · generated 2026-12-31T00:03:02+00:00 · command `make dbt-fixture`
 
 ```json
 {
  "target": "ci",
  "dbt_version": "1.12.6",
- "elapsed_seconds": 9.6,
+ "elapsed_seconds": 2.0,
  "models": {
   "success": 23
  },
@@ -811,13 +819,13 @@ commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:34:16+00:00 ·
   "success": 1
  },
  "tests": {
-  "pass": 103,
+  "pass": 105,
   "warn": 1,
   "fail": 0,
   "error": 0,
   "skipped": 0
  },
- "tests_total": 104,
+ "tests_total": 106,
  "unit_tests": {
   "pass": 5,
   "fail": 0,
@@ -832,7 +840,7 @@ commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:34:16+00:00 ·
    "failures": 1
   }
  ],
- "wall_seconds": 20.1,
+ "wall_seconds": 5.3,
  "exit_code": 0,
  "snapshot_second_run": {
   "snapshots": {
@@ -1091,7 +1099,10 @@ Demo GIF (search → company → as-of change): [docs/demo.gif](docs/demo.gif).
 
 ## 4. What's left for you (Phase 7, in order; exact commands in BLOCKERS.md)
 
-**7a Snowflake (B-1)**
+**7a BigQuery, then Snowflake (B-1; rewritten 2026-12-30)**
+Follow [BLOCKERS.md](BLOCKERS.md) B-1. The list below is the original 2026-11-14 one and is superseded.
+
+**Original 7a list**
 1. Start the Snowflake trial; copy the account identifier.
 2. Create the key pair in `~/.snowflake/` on the build box.
 3. Run `snowflake/setup.sql` in Snowsight with your public key.

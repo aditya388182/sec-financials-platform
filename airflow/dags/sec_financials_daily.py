@@ -230,11 +230,11 @@ def sec_financials_daily() -> None:
         else:
             status, rows = "no_new_filings", {}
         if settings.warehouse == "snowflake" and os.environ.get("SNOWFLAKE_WAREHOUSE"):
-            from secfin_pipeline.load import snowflake_connect
+            from secfin_pipeline.load import snowflake_connect, suspend_warehouse
 
             conn = snowflake_connect()
             try:
-                conn.cursor().execute(f"ALTER WAREHOUSE {os.environ['SNOWFLAKE_WAREHOUSE']} SUSPEND")
+                suspend_warehouse(conn.cursor(), os.environ["SNOWFLAKE_WAREHOUSE"])
             finally:
                 conn.close()
         st.finish_run(settings.postgres_dsn, run_id, status, changed_ciks=detect.get("changed"), requests=requests,

@@ -47,7 +47,7 @@ q3_end as (
 derived_q4 as (
     select
         c.cik, c.metric, k.fiscal_year, c.fiscal_year_end_date, 4 as fiscal_quarter,
-        cast({{ dbt.dateadd('day', 1, 'e.q3_period_end') }} as date) as period_start,
+        cast({{ add_days(1, 'e.q3_period_end') }} as date) as period_start,
         k.period_end,
         c.val_0 - (c.val_1 + c.val_2 + c.val_3) as val,
         c.accn, c.form, c.filed,

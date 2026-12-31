@@ -212,3 +212,19 @@ DONE.md section 2), all regenerated in Phase 8.
 
 **Next:** Phase 8 (evidence and finish): README, make results/readme/bullets, regenerate results on a clean commit,
 review subagent against "Done means", DONE.md. Phase 7 is yours (BLOCKERS.md).
+
+## Third warehouse target and frozen input (2026-12-30, branch feat/frozen-input-bigquery)
+Done: local-folder lake; frozen input with checksums; Snowflake loader review (D-046); BigQuery loader, dbt target and
+macros (D-047, D-048); three-way adapter diff with row digests; cost comparison script (D-049).
+Check output (offline, fixture only): dbt on DuckDB 105 pass / 1 warn, 5 unit tests; pytest against a local Postgres 16,
+32 passed and 1 skipped (compose API test); ruff clean; all models and tests compile for BigQuery and Snowflake.
+Rebuild (same day): the first run flattened 0 facts (local prefix listing, D-051); fixed with a test and volume
+guards. From the saved raw files: 500 companies, 1,158,863 facts, dbt 105 pass / 1 warn, 5 unit tests; differences from
+2026-11-14 explained in D-052.
+PR #1 e2e failure: three timing faults in the tests, all also on main (D-053).
+Check: Cypress 20/20 in 10 runs in a row with retries off, against `ng serve` and a local API (not the nginx stack).
+Not done: nothing has run on BigQuery or Snowflake; API, web, e2e and container
+checks were not rerun here (no Docker), so CI is their check.
+
+Interview notes: why every warehouse loads one checksummed input; why sums are not enough to compare tables; why the
+sandbox forced load jobs, a rebuilt snapshot and integer-range partitions; why NULL ordering can change results.

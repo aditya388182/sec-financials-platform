@@ -1,41 +1,59 @@
-"""Phase 7a: results/adapter_diff.json. Compares the marts built by the same dbt project on DuckDB and on Snowflake from the
-same Parquet: row counts and sums of numeric columns per mart (the publisher's checksum definitions). They must match
-exactly; any difference is listed with both values so it can be explained (e.g. float rounding in margins).
+"""results/adapter_diff.json: the marts built by the same dbt project from the same frozen input on DuckDB, BigQuery and
+Snowflake must match exactly: row counts, sums of numeric columns and a digest of every row (secfin_pipeline.digest).
 
-Prerequisites: `make load-warehouse` + `make dbt` (DuckDB) and the Snowflake load + dbt build for the same run date.
-Run: WAREHOUSE=snowflake make adapter-diff   (reads Snowflake through env-provided key-pair credentials)
+Compares DuckDB with every warehouse that is configured (BIGQUERY_PROJECT, SNOWFLAKE_ACCOUNT) and each pair of those.
+Run: make adapter-diff
 """
 
 from __future__ import annotations
 
+import os
+import sys
 from dataclasses import replace
 
-from secfin_pipeline.publish import TABLES, WarehouseSource, checksum_sql
+from secfin_pipeline.digest import compare
+from secfin_pipeline.publish import TABLES, WarehouseSource
 from secfin_pipeline.results import write_result
 from secfin_pipeline.settings import Settings
+from secfin_pipeline.warehouse import query
 
 
-def checksums(settings: Settings) -> dict[str, dict[str, str]]:
+def snapshot(settings: Settings) -> dict[str, dict[str, str]]:
     out = {}
     with WarehouseSource(settings).open() as src:
         for spec in TABLES:
-            out[spec.source] = src.checksum(spec)
+            out[spec.source] = {**src.checksum(spec), "row_digest": src.row_digest(spec)}
+            print(f"  {settings.warehouse} {spec.source}: {out[spec.source]['row_count']} rows", file=sys.stderr)
     return out
 
 
 def main() -> None:
     base = Settings.from_env()
-    duck = checksums(replace(base, warehouse="duckdb"))
-    snow = checksums(replace(base, warehouse="snowflake"))
-    rows = []
-    for spec in TABLES:
-        d, s = duck[spec.source], snow[spec.source]
-        diffs = {k: {"duckdb": d[k], "snowflake": s.get(k)} for k in d if d[k] != s.get(k)}
-        rows.append({"mart": spec.source, "checks": checksum_sql(spec, spec.source), "duckdb": d, "snowflake": s,
-                     "match": not diffs, "differences": diffs})
-    payload = {"exact_match": all(r["match"] for r in rows), "marts": rows}
+    targets = ["duckdb"]
+    targets += [t for t, var in (("bigquery", "BIGQUERY_PROJECT"), ("snowflake", "SNOWFLAKE_ACCOUNT"))
+                if os.environ.get(var)]
+    if len(targets) == 1:
+        sys.exit("set BIGQUERY_PROJECT and/or SNOWFLAKE_ACCOUNT: there is nothing to compare DuckDB with")
+    inputs, skipped = {}, {}
+    for t in targets:
+        try:
+            rows = query(replace(base, warehouse=t), "select input_sha256 from raw.input_manifest")
+            inputs[t] = rows[0]["input_sha256"]
+        except Exception as exc:  # configured but not loaded yet (e.g. Snowflake while doing BigQuery first)
+            if t == "duckdb":
+                raise
+            skipped[t] = f"{type(exc).__name__}: {str(exc)[:300]}"
+            print(f"SKIPPED {t}: {skipped[t]}", file=sys.stderr)
+    targets = list(inputs)
+    if len(targets) == 1:
+        sys.exit("no configured warehouse could be read: load one first")
+    if len(set(inputs.values())) != 1 or "not-frozen" in inputs.values():
+        sys.exit(f"the warehouses were not loaded from the same frozen input: {inputs}")
+    pairs = compare({t: snapshot(replace(base, warehouse=t)) for t in targets})
+    payload = {"input_sha256": inputs["duckdb"], "targets": targets, "skipped": skipped, "pairs": pairs,
+               "exact_match": all(p["exact_match"] for p in pairs.values())}
     write_result("adapter_diff", payload, command="make adapter-diff")
-    print({r["mart"]: r["match"] for r in rows})
+    print({name: p["exact_match"] for name, p in pairs.items()})
 
 
 if __name__ == "__main__":

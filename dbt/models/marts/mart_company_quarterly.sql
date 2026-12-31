@@ -27,11 +27,11 @@ wide as (
 dated as (
     select
         w.*,
-        cast(extract(year from {{ dbt.dateadd('day', -45, 'w.period_end') }}) as integer) as calendar_year,
-        cast(extract(quarter from {{ dbt.dateadd('day', -45, 'w.period_end') }}) as integer) as calendar_quarter,
+        cast(extract(year from {{ add_days(-45, 'w.period_end') }}) as integer) as calendar_year,
+        cast(extract(quarter from {{ add_days(-45, 'w.period_end') }}) as integer) as calendar_quarter,
         c.sic2,
-        lag(w.revenue) over (partition by w.cik, w.fiscal_quarter order by w.fiscal_year) as rev_prev_year,
-        lag(w.fiscal_year) over (partition by w.cik, w.fiscal_quarter order by w.fiscal_year) as prev_year,
+        lag(w.revenue) over (partition by w.cik, w.fiscal_quarter order by w.fiscal_year, w.period_end) as rev_prev_year,
+        lag(w.fiscal_year) over (partition by w.cik, w.fiscal_quarter order by w.fiscal_year, w.period_end) as prev_year,
         lag(w.revenue) over (partition by w.cik order by w.period_end) as rev_prev_q,
         lag(w.fiscal_year * 4 + w.fiscal_quarter) over (partition by w.cik order by w.period_end) as prev_q_index
     from wide w
@@ -41,21 +41,21 @@ select
     cik,
     fiscal_year,
     fiscal_quarter,
-    'FY' || cast(fiscal_year as varchar) || ' Q' || cast(fiscal_quarter as varchar) as fiscal_label,
+    'FY' || cast(fiscal_year as {{ dbt.type_string() }}) || ' Q' || cast(fiscal_quarter as {{ dbt.type_string() }}) as fiscal_label,
     period_end,
     calendar_year,
     calendar_quarter,
     sic2,
     revenue, cost_of_revenue, gross_profit, operating_income, net_income, eps_diluted,
     total_assets, total_liabilities, stockholders_equity, liabilities_and_equity, cash, operating_cash_flow,
-    cast(round(gross_profit / nullif(revenue, 0), 6) as decimal(18, 6)) as gross_margin,
-    cast(round(operating_income / nullif(revenue, 0), 6) as decimal(18, 6)) as operating_margin,
-    cast(round(net_income / nullif(revenue, 0), 6) as decimal(18, 6)) as net_margin,
+    {{ ratio('gross_profit', 'revenue') }} as gross_margin,
+    {{ ratio('operating_income', 'revenue') }} as operating_margin,
+    {{ ratio('net_income', 'revenue') }} as net_margin,
     case when prev_year = fiscal_year - 1
-         then cast(round((revenue - rev_prev_year) / nullif(abs(rev_prev_year), 0), 6) as decimal(18, 6)) end
+         then {{ ratio('(revenue - rev_prev_year)', 'abs(rev_prev_year)') }} end
         as revenue_yoy,
     case when prev_q_index = fiscal_year * 4 + fiscal_quarter - 1
-         then cast(round((revenue - rev_prev_q) / nullif(abs(rev_prev_q), 0), 6) as decimal(18, 6)) end
+         then {{ ratio('(revenue - rev_prev_q)', 'abs(rev_prev_q)') }} end
         as revenue_qoq,
     case when revenue is not null and sic2 is not null
          then rank() over (partition by sic2, calendar_year, calendar_quarter,

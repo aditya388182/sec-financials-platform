@@ -22,7 +22,7 @@ select 'Facebook Inc window wrong' from (
     where name = 'Facebook Inc' and valid_from = cast('2005-05-06' as date) and valid_to = cast('2021-10-27' as date)
 ) t where n <> 1
 union all
-select 'overlap: ' || cast(cik as varchar) || ' ' || name || ' / ' || other_name from overlapping
+select 'overlap: ' || cast(cik as {{ dbt.type_string() }}) || ' ' || name || ' / ' || other_name from overlapping
 union all
-select 'more than one current row: ' || cast(cik as varchar)
+select 'more than one current row: ' || cast(cik as {{ dbt.type_string() }})
 from {{ ref('dim_company') }} where is_current group by cik having count(*) > 1

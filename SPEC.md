@@ -42,7 +42,7 @@
 - **History and restatements:** every reported version of a value is kept; the latest filed wins in the main table.
 - **Point-in-time queries:** "what was known as of date D" (latest filed on or before D). No look-ahead.
 - **Daily incremental pipeline** plus a full backfill command.
-- **Two warehouse targets:** DuckDB (dev, CI, and fallback) and Snowflake (production during the trial), running the same dbt models.
+- **Three warehouse targets:** DuckDB (dev, CI, and fallback), Snowflake (production during the trial) and BigQuery (free sandbox; added 2026-12-30, DECISIONS.md D-047), running the same dbt models from one frozen Parquet input (D-045).
 - **Serving:** Postgres, published atomically.
 - **Web app:** search, company page, compare, screener, pipeline status, API key page.
 - **Public read API** with self-serve API keys and rate limits.
@@ -210,9 +210,10 @@ Draft priorities; the probe adjusts them and DECISIONS.md records why.
 
 Tag choice is per company, metric and period: the highest-priority tag present wins, and the tag used is stored. A company that switched tags (for example to the ASC 606 revenue tag in 2018) shows the switch in the coverage report.
 
-### 6.5 Load the warehouse (`load.py`, chosen by `WAREHOUSE=duckdb|snowflake`)
+### 6.5 Load the warehouse (`load.py`, chosen by `WAREHOUSE=duckdb|snowflake|bigquery`)
 - **DuckDB:** `warehouse/dev.duckdb`; read the run's Parquet (httpfs against moto or S3, or a local download) into `raw.facts`, `raw.companies`, `raw.former_names`, `raw.filings`. In production on Fargate, the DuckDB file is rebuilt each run from all Parquet in S3 (the data is small).
 - **Snowflake:** key-pair auth (service user), `PUT` the Parquet files to an internal stage, `COPY INTO raw.<table> … MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE`, then `ALTER WAREHOUSE … SUSPEND` at the end of the run. The warehouse is XS with auto-suspend 60 s and a resource monitor.
+- **BigQuery:** application-default credentials, Parquet load jobs that replace the raw tables (the sandbox has no DML; D-047).
 - Loads are idempotent per run_date (delete that run_date's rows, then insert, in one transaction).
 
 ### 6.6 dbt project (dbt Core with dbt-duckdb and dbt-snowflake; one project, two targets)
@@ -380,7 +381,7 @@ Coverage: JaCoCo report for the API; the measured line coverage goes to `results
 - `pipeline`: FROM the official Apache Airflow 3.x image for Python 3.12, installs `secfin_pipeline` with Airflow's constraints file, and dbt in `/opt/dbt-venv`.
 - `deploy/compose.dev.yml`: postgres (databases `secfin` and `airflow`), moto, airflow (init, api-server, scheduler, dag-processor), api, web. Every port bound to 127.0.0.1. `make dev` brings it up with the fixture published, so a visitor sees data with zero setup.
 
-### 12.2 CI (`.github/workflows/ci.yml`, every push and PR)
+### 12.2 CI (`.github/workflows/ci.yml`, every PR and every push to main; D-053)
 Jobs: pipeline (ruff, pytest, dbt build on the fixture) · api (`./mvnw verify` with Testcontainers, JaCoCo) · web (lint, unit tests, production build, `make contract` with no diff) · e2e (compose with the fixture, Cypress, screenshots and videos as artifacts on failure) · infra (`terraform fmt -check`, `terraform validate` for both stacks, tflint with the AWS ruleset, `trivy config`) · images (build all three for linux/amd64). A nightly schedule runs the live contract test.
 
 ### 12.3 Deploy (`.github/workflows/deploy.yml`, on push to main after CI passes, GitHub environment `production`)
@@ -419,7 +420,7 @@ Jobs: pipeline (ruff, pytest, dbt build on the fixture) · api (`./mvnw verify` 
 - `tests.json`: counts per suite (section 11) and JaCoCo line coverage
 - `api_latency.json`: Gatling local results, labelled local
 - `airflow_run.json`: one full local DAG run: task durations, status, rows (from `pipeline.runs`)
-- Phase 7 only: `adapter_diff.json` (Snowflake vs DuckDB on the same Parquet: row counts and sums per mart; must match exactly, any float difference explained), `snowflake_cost.json` (credits from `ACCOUNT_USAGE` metering), `deploy_smoke.json`
+- Phase 7 only: `adapter_diff.json` (BigQuery and Snowflake vs DuckDB on the same frozen Parquet: row counts, sums and a row digest per mart; must match exactly, any difference explained), `dbt_bigquery.json`, `bigquery_cost.json` (bytes per query with and without partitioning and clustering), `snowflake_cost.json` (query time and bytes, credits from `ACCOUNT_USAGE`), `deploy_smoke.json`
 
 `make bullets` prints the three resume bullets with numbers from these files (for example company count, fact rows, dbt test count, coverage %, kill-test result, test counts). Missing keys print MISSING.
 

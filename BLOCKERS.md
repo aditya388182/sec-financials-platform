@@ -6,40 +6,46 @@ Nothing here was run by Claude Code: no `terraform apply`, no push, no AWS or Sn
 
 ---
 
-## B-1 Phase 7a: Snowflake (SNOWFLAKE_ACCOUNT is not set in .env)
+## B-1 Phase 7a: BigQuery first, then Snowflake
 
-Code is ready but has never run against Snowflake: `load.load_snowflake`, the dbt `snowflake` target and the two
-`adapter.dispatch` macros' Snowflake branches, `scripts/adapter_diff.py`, `scripts/snowflake_cost.py`. Expect to fix small
-things on the first run (record them in DECISIONS.md).
+Neither has ever run. Expect to fix small things on the first run. Needs `data/frozen/`.
 
-1. Sign up for the Snowflake trial at https://signup.snowflake.com (Standard edition, AWS, the same region as your AWS stack,
-   e.g. US East (N. Virginia)). Note the account identifier shown in the welcome email or under your name (bottom left) >
-   Account > "Copy account identifier": it looks like `ORGNAME-ACCOUNTNAME`.
-2. On the build box, create the key pair (the private key never leaves the box and is never committed):
+### BigQuery (free sandbox, no billing account, no key file)
+1. Open https://console.cloud.google.com/bigquery and sign in with your Google account. Accept the terms.
+2. Project picker (top bar) > **New project** > name `secfin` > **Create**, then select it. Copy the **Project ID**
+   (under the name; it may be `secfin-123456`).
+3. **Do not** click "Activate" / "Start free trial" and do not add a billing account. The BigQuery page should show a
+   "Sandbox" banner.
+4. In a terminal (gcloud is installed): `gcloud auth application-default login`, pick the same account, **Allow**.
+5. `gcloud auth application-default set-quota-project <PROJECT_ID>`
+
+Sandbox limits that matter: 10 GiB storage over the project's **lifetime** (deleting gives nothing back), 1 TiB of
+queries a month, tables expire after 60 days, no DML. Do not rerun `make bigquery` for fun.
+
+### Snowflake (trial)
+1. https://signup.snowflake.com > Standard edition, AWS, US East (N. Virginia) > activate from the email.
+2. Bottom-left name menu > **Account** > **Copy account identifier** (`ORGNAME-ACCOUNTNAME`).
+3. In a terminal, make the key pair (the private key stays on this Mac):
    ```bash
    mkdir -p ~/.snowflake && chmod 700 ~/.snowflake
    openssl genrsa 2048 | openssl pkcs8 -topk8 -inform PEM -out ~/.snowflake/rsa_key.p8 -nocrypt
    openssl rsa -in ~/.snowflake/rsa_key.p8 -pubout -out ~/.snowflake/rsa_key.pub
    chmod 600 ~/.snowflake/rsa_key.p8
-   grep -v -- '-----' ~/.snowflake/rsa_key.pub | tr -d '\n'; echo   # the one-line public key for step 3
+   grep -v -- '-----' ~/.snowflake/rsa_key.pub | tr -d '\n' | pbcopy
    ```
-3. Snowsight > Projects > Worksheets > + SQL Worksheet. Paste `snowflake/setup.sql`, replace `<PUBLIC_KEY>` with the line
-   printed in step 2, role ACCOUNTADMIN, Run All. It creates SECFIN_WH (XS, auto-suspend 60 s), the SECFIN_MONITOR resource
-   monitor (20 credits/month, suspends at 100%), database SECFIN, role SECFIN_ROLE and service user SECFIN_SVC.
-4. In `.env` on the build box set (the other SNOWFLAKE_* defaults in `.env.example` already match setup.sql):
-   ```
-   SNOWFLAKE_ACCOUNT=<ORGNAME-ACCOUNTNAME>
-   ```
-5. Run, from the repo root:
-   ```bash
-   make load-warehouse && make dbt # DuckDB from the same Parquet (results/dbt.json)
-   make snowflake-load             # PUT + COPY INTO SECFIN.RAW
-   make snowflake-dbt              # same dbt project, target snowflake (results/dbt_snowflake.json)
-   make adapter-diff               # results/adapter_diff.json: must match exactly; explain any difference
-   make snowflake-cost             # results/snowflake_cost.json (ACCOUNT_USAGE lags up to 3 hours: rerun later)
-   ```
-   Optional: run the DAG on Snowflake with `make run-daily CONF='{"warehouse": "snowflake"}'` (Airflow up, .env loaded).
-6. When done with the trial: Snowsight > Admin > Warehouses > SECFIN_WH > Suspend (auto-suspend already does this after 60 s).
+   The last line copies the **public** key to the clipboard.
+4. Snowsight > **Projects > Worksheets > + > SQL Worksheet**. Paste `snowflake/setup.sql`, replace `<PUBLIC_KEY>` by
+   pasting the clipboard, role **ACCOUNTADMIN**, select all, **Run**.
+5. In the repo: `cp .env.example .env`, then set only `SNOWFLAKE_ACCOUNT=<ORGNAME-ACCOUNTNAME>` in an editor.
+
+### Afterwards: give Claude Code this one prompt
+> Accounts are ready. My BigQuery project ID is `<PROJECT_ID>`, gcloud application-default login is done, Snowflake
+> setup.sql has run and .env has SNOWFLAKE_ACCOUNT. On a branch: run `make bigquery BIGQUERY_PROJECT=<PROJECT_ID>`, then
+> `make snowflake BIGQUERY_PROJECT=<PROJECT_ID>`, fix only what really fails and record it in DECISIONS.md, commit the
+> results, update README and DONE.md from results/, and give me the push and merge commands.
+
+(Only BigQuery ready? Drop the Snowflake parts; its values stay MISSING.) Snowflake credits come from a view that lags
+up to 3 hours: run `make snowflake-cost readme` again later if `total_credits` is null.
 
 ## B-2 Phase 7b: AWS, DNS, GitHub and deploy (always yours)
 
@@ -114,7 +120,7 @@ terraform output acm_validation_records     # add this CNAME at your DNS provide
    ```bash
    aws secretsmanager put-secret-value --secret-id secfin/sec-user-agent --secret-string 'Your Name your-email'
    aws secretsmanager put-secret-value --secret-id secfin/cursor-secret --secret-string "$(openssl rand -hex 32)"
-   # only if you did B-1:
+   # only if you did B-1 (Snowflake):
    aws secretsmanager put-secret-value --secret-id secfin/snowflake-private-key --secret-string "$(cat ~/.snowflake/rsa_key.p8)"
    ```
 3. Restart the web service so tasks pick up the secrets:

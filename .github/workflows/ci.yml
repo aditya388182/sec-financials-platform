@@ -1,9 +1,10 @@
-# CI on every push and pull request (SPEC 12.2), plus a nightly live SEC contract test.
+# CI on every pull request and every push to main (SPEC 12.2), plus a nightly live SEC contract test.
 # Actions are pinned by commit SHA (tag in the comment).
 name: ci
 
 on:
   push:
+    branches: [main] # a PR branch is covered by pull_request, so it runs once
   pull_request:
   schedule:
     - cron: "17 5 * * *" # nightly: live SEC contract test
@@ -29,7 +30,7 @@ jobs:
       - name: Python and dependencies
         run: |
           uv python install 3.12.16
-          cd pipeline && uv sync --frozen
+          cd pipeline && uv sync --frozen --extra bigquery
       - name: ruff
         run: cd pipeline && uv run --frozen ruff check src tests ../scripts ../airflow
       - name: dbt venv

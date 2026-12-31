@@ -1,0 +1,4 @@
+# dbt-bigquery on top of the base dbt pins. A separate lock, so the pipeline image does not carry the Google SDKs.
+-r requirements.in
+-c requirements.lock
+dbt-bigquery==1.12.1

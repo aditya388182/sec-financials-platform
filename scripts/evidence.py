@@ -75,7 +75,20 @@ def rows() -> list[tuple[str, str, str]]:
          "api_latency.json"),
         ("Full Airflow DAG run (status, wall s)",
          f"{get('airflow_run', 'full_run', 'status')}, {get('airflow_run', 'full_run', 'wall_seconds')}", "airflow_run.json"),
-        ("Snowflake vs DuckDB marts match exactly", str(get("adapter_diff", "exact_match")), "adapter_diff.json (Phase 7a)"),
+        ("dbt on BigQuery, data tests (pass / warn / fail)",
+         f"{get('dbt_bigquery', 'tests', 'pass')} / {get('dbt_bigquery', 'tests', 'warn')} / {get('dbt_bigquery', 'tests', 'fail')}",
+         "dbt_bigquery.json"),
+        ("BigQuery vs DuckDB marts match exactly",
+         str(get("adapter_diff", "pairs", "duckdb_vs_bigquery", "exact_match")), "adapter_diff.json"),
+        ("BigQuery bytes processed, one company series: plain / partitioned and clustered",
+         f"{fmt_int(get('bigquery_cost', 'variants', 'plain', 'queries', 'company_series', 'bytes_processed'))} / "
+         f"{fmt_int(get('bigquery_cost', 'variants', 'partitioned_and_clustered', 'queries', 'company_series', 'bytes_processed'))}",
+         "bigquery_cost.json"),
+        ("dbt on Snowflake, data tests (pass / warn / fail)",
+         f"{get('dbt_snowflake', 'tests', 'pass')} / {get('dbt_snowflake', 'tests', 'warn')} / {get('dbt_snowflake', 'tests', 'fail')}",
+         "dbt_snowflake.json"),
+        ("Snowflake vs DuckDB marts match exactly",
+         str(get("adapter_diff", "pairs", "duckdb_vs_snowflake", "exact_match")), "adapter_diff.json (Phase 7a)"),
         ("Snowflake credits used", str(get("snowflake_cost", "total_credits")), "snowflake_cost.json (Phase 7a)"),
         ("Production smoke test passed", str(get("deploy_smoke", "passed")), "deploy_smoke.json (Phase 7b)"),
     ]
@@ -110,7 +123,7 @@ def bullets() -> None:
     reads = get("publish_test", "concurrent_reads", "reads_attempted")
     errors = get("publish_test", "concurrent_reads", "errors")
     kill = get("publish_test", "kill_before_swap", "passed")
-    snow = get("adapter_diff", "exact_match")
+    snow = get("adapter_diff", "pairs", "duckdb_vs_snowflake", "exact_match")
     print(f"- Built a Java 21 Spring Boot REST API with a layered controller-service-repository design and dependency "
           f"injection: keyset pagination, ETag caching, API-key rate limiting, and Flyway migrations "
           f"({api_tests} JUnit/Testcontainers/jqwik/ArchUnit tests, {cov}% line coverage, p95 {p95} ms in a local load test).")

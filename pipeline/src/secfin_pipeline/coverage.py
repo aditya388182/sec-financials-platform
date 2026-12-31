@@ -101,7 +101,7 @@ def assets_identity(settings: Settings) -> dict[str, Any]:
         settings,
         """
         select count(*) as pairs,
-               sum(case when abs(a.value - l.value) <= 0.005 * abs(a.value) then 1 else 0 end) as within
+               sum(case when abs(a.value - l.value) <= 0.005 * abs(a.value) then 1 else 0 end) as within_n
         from marts.fct_financials a
         join marts.fct_financials l
           on l.cik = a.cik and l.period_type = a.period_type and l.period_end = a.period_end
@@ -109,5 +109,5 @@ def assets_identity(settings: Settings) -> dict[str, Any]:
         where a.metric = 'total_assets' and a.value is not null and l.value is not null and a.value <> 0
     """,
     )[0]
-    pairs, within = int(r["pairs"]), int(r["within"] or 0)
+    pairs, within = int(r["pairs"]), int(r["within_n"] or 0)
     return {"pairs": pairs, "within_0_5_pct": within, "pass_rate_pct": _pct(within, pairs)}

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gzip
+import os
 import re
 from pathlib import Path
 
@@ -71,6 +72,11 @@ def apply_migrations(dsn: str) -> list[str]:
 
 @pytest.fixture(scope="session")
 def pg_dsn():
+    # Without Docker: SECFIN_TEST_PG_DSN names an EMPTY throwaway database on a local Postgres.
+    if local := os.environ.get("SECFIN_TEST_PG_DSN"):
+        apply_migrations(local)
+        yield local
+        return
     from testcontainers.postgres import PostgresContainer
 
     with PostgresContainer(PG_IMAGE, username="secfin", password="secfin", dbname="secfin", driver=None) as pg:

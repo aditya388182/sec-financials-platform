@@ -51,7 +51,7 @@ class Lake:
     def __init__(self, settings: Settings, s3_client: Any | None = None, use_s3: bool = True) -> None:
         self.bucket = settings.data_bucket
         self.local_root = settings.local_data_dir
-        self.use_s3 = use_s3
+        self.use_s3 = use_s3 and settings.lake_backend != "local"
         self._s3 = s3_client
         self._settings = settings
 
@@ -110,9 +110,12 @@ class Lake:
 
     def list_keys(self, prefix: str) -> list[str]:
         if not self.use_s3:
+            # An S3 prefix is a string prefix ("a/extract_" matches "a/extract_0000.json"), not a directory.
             base = self.local_root
-            return sorted(str(p.relative_to(base)) for p in (base / prefix).rglob("*") if p.is_file()
-                          and not p.name.endswith(".tmp")) if (base / prefix).exists() else []
+            root = base / prefix.rpartition("/")[0]
+            found = (p.relative_to(base).as_posix() for p in root.rglob("*")
+                     if p.is_file() and not p.name.endswith(".tmp"))
+            return sorted(k for k in found if k.startswith(prefix))
         keys: list[str] = []
         paginator = self.s3.get_paginator("list_objects_v2")
         for page in paginator.paginate(Bucket=self.bucket, Prefix=prefix):

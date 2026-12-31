@@ -12,7 +12,7 @@ f as (
     group by cik
 ),
 cov as (
-    select cik, cast(round(avg(coverage_pct), 2) as decimal(6, 2)) as coverage_pct
+    select cik, {{ to_decimal('round(' ~ to_decimal('avg(coverage_pct)', 18, 6) ~ ', 2)', 6, 2) }} as coverage_pct
     from {{ ref('mart_coverage') }}
     group by cik
 )

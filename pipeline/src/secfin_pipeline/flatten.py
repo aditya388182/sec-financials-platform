@@ -19,6 +19,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
+from secfin_pipeline.checks import check_facts
 from secfin_pipeline.extract import PERIODIC_FORMS
 from secfin_pipeline.storage import Lake, parquet_key
 
@@ -237,6 +238,8 @@ def flatten_run(
         cols = flatten_companyfacts(doc, cik, sha, run_date, tags, stats)
         fact_tables.append(_table(cols, FACTS_SCHEMA))
     facts = pa.concat_tables(fact_tables) if fact_tables else FACTS_SCHEMA.empty_table()
+    # before anything is written
+    check_facts(len(companyfacts), sum(t.num_rows > 0 for t in fact_tables), facts.num_rows, "flatten")
     # Sorted output makes reruns byte-identical regardless of thread completion order.
     facts = facts.sort_by([("cik", "ascending"), ("tag", "ascending"), ("unit", "ascending"),
                            ("end", "ascending"), ("start", "ascending"), ("accn", "ascending"),

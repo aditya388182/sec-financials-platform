@@ -21,7 +21,7 @@ class DbtError(RuntimeError):
 
 
 def dbt_target(settings: Settings) -> str:
-    return os.environ.get("DBT_TARGET") or ("snowflake" if settings.warehouse == "snowflake" else "duckdb")
+    return os.environ.get("DBT_TARGET") or settings.warehouse
 
 
 def run_dbt(settings: Settings, args: list[str], target: str | None = None) -> dict[str, Any]:

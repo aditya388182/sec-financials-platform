@@ -5,7 +5,7 @@
 with former as (
     select
         cik, name, from_date, to_date,
-        row_number() over (partition by cik order by to_date, from_date, name) as seq
+        row_number() over (partition by cik order by to_date nulls last, from_date nulls last, name) as seq
     from {{ ref('stg_former_names') }}
 ),
 former_chain as (
@@ -25,9 +25,9 @@ snap as (
 ),
 seq_rows as (
     -- former names (ord 1..n) followed by snapshot rows (ord 100000 + sseq)
-    select cik, name, cast(null as varchar) as ticker, cast(null as varchar) as exchange, cast(null as varchar) as sic,
-           cast(null as varchar) as sic_description, cast(null as varchar) as sic2,
-           cast(null as varchar) as fiscal_year_end,
+    select cik, name, cast(null as {{ dbt.type_string() }}) as ticker, cast(null as {{ dbt.type_string() }}) as exchange, cast(null as {{ dbt.type_string() }}) as sic,
+           cast(null as {{ dbt.type_string() }}) as sic_description, cast(null as {{ dbt.type_string() }}) as sic2,
+           cast(null as {{ dbt.type_string() }}) as fiscal_year_end,
            valid_from, valid_to, seq as ord, 'former_names' as source
     from former_chain
     union all
@@ -65,7 +65,7 @@ merged as (
     group by cik, island
 )
 select
-    cast(n.cik as varchar) || '-' || cast(m.island as varchar) as company_sk,
+    cast(n.cik as {{ dbt.type_string() }}) || '-' || cast(m.island as {{ dbt.type_string() }}) as company_sk,
     n.cik,
     n.name,
     n.ticker,

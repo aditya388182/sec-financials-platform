@@ -21,6 +21,7 @@ class Settings:
     s3_endpoint_url: str | None = None
     aws_region: str = "us-east-1"
     local_data_dir: Path = REPO_ROOT / "data" / "lake"
+    lake_backend: str = "s3"  # "local": the lake is only the local folder (no S3 or moto)
     warehouse: str = "duckdb"
     duckdb_path: Path = REPO_ROOT / "warehouse" / "dev.duckdb"
     postgres_dsn: str = field(repr=False, default="postgresql://secfin:secfin@127.0.0.1:5432/secfin")
@@ -39,6 +40,7 @@ class Settings:
             s3_endpoint_url=_env("S3_ENDPOINT_URL") or None,
             aws_region=_env("AWS_REGION", "us-east-1"),
             local_data_dir=Path(_env("LOCAL_DATA_DIR", str(REPO_ROOT / "data" / "lake"))),
+            lake_backend=_env("LAKE_BACKEND", "s3"),
             warehouse=_env("WAREHOUSE", "duckdb"),
             duckdb_path=Path(_env("DUCKDB_PATH", str(REPO_ROOT / "warehouse" / "dev.duckdb"))),
             postgres_dsn=_env("SECFIN_PG_DSN", "postgresql://secfin:secfin@127.0.0.1:5432/secfin"),

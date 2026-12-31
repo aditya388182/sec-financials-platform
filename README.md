@@ -31,18 +31,19 @@ Every number below is generated from `results/*.json` by `make readme`; nothing 
 |---|---|---|
 | Universe (companies) | 500 | `results/universe.json` |
 | Revenue frame used | CY2025 | `results/universe.json` |
-| Fact rows in the full backfill | 1,153,542 | `results/backfill.json` |
+| Fact rows in the full backfill | 1,158,863 | `results/backfill.json` |
 | SEC requests in the backfill | 1,000 | `results/backfill.json` |
 | Highest SEC requests in any 1 s window (cap 8) | 8 | `results/backfill.json` |
-| Backfill wall time (s) | 195.2 | `results/backfill.json` |
-| dbt data tests on the full universe (pass / warn / fail) | 98 / 1 / 0 | `results/dbt.json` |
+| Backfill wall time (s) | 155.6 | `results/backfill.json` |
+| dbt data tests on the full universe (pass / warn / fail) | 105 / 1 / 0 | `results/dbt.json` |
 | dbt unit tests passing | 5 | `results/dbt.json` |
 | Assets = liabilities + equity within 0.5% (pass rate %) | 99.41 | `results/dbt.json` |
-| Coverage of the last 12 quarters (% of company-quarters) | 83.72 | `results/coverage.json` |
+| Coverage of the last 12 quarters (% of company-quarters) | 83.56 | `results/coverage.json` |
 | Frames cross-check matches (of sample) | 100 / 100 | `results/crosscheck.json` |
 | Kill-mid-publish: old version kept | True | `results/publish_test.json` |
+| Kill-mid-publish against the API: 200 with the old X-Data-Version | True | `results/publish_test_api.json` |
 | Kill-in-swap: rolled back | True | `results/publish_test.json` |
-| Concurrent reads during a publish (reads / errors / mixed) | 2,335 / 0 / 0 | `results/publish_test.json` |
+| Concurrent reads during a publish (reads / errors / mixed) | 2,798 / 0 / 0 | `results/publish_test.json` |
 | Pipeline tests (pytest) | 26 | `results/tests.json` |
 | API tests (mvnw verify) | 38 | `results/tests.json` |
 | API line coverage (JaCoCo %) | 92.0 | `results/tests.json` |
@@ -50,11 +51,15 @@ Every number below is generated from `results/*.json` by `make readme`; nothing 
 | Cypress e2e tests (axe on every page) | 8 | `results/tests.json` |
 | API latency p50 / p95 / p99 ms (local Gatling) | 6.0 / 15.0 / 27.0 | `results/api_latency.json` |
 | Full Airflow DAG run (status, wall s) | success, 279.7 | `results/airflow_run.json` |
+| dbt on BigQuery, data tests (pass / warn / fail) | MISSING / MISSING / MISSING | `results/dbt_bigquery.json` |
+| BigQuery vs DuckDB marts match exactly | MISSING | `results/adapter_diff.json` |
+| BigQuery bytes processed, one company series: plain / partitioned and clustered | MISSING / MISSING | `results/bigquery_cost.json` |
+| dbt on Snowflake, data tests (pass / warn / fail) | MISSING / MISSING / MISSING | `results/dbt_snowflake.json` |
 | Snowflake vs DuckDB marts match exactly | MISSING | `results/adapter_diff.json` (Phase 7a) |
 | Snowflake credits used | MISSING | `results/snowflake_cost.json` (Phase 7a) |
 | Production smoke test passed | MISSING | `results/deploy_smoke.json` (Phase 7b) |
 
-Results generated at commits: 0ac9d17, 13c5d95, 6458366, 7b96fd3. MISSING = not measured yet.
+Results generated at commits: 0ac9d17, 19d298f, 4734732, 6458366, a958d9a, ca8966c, efd2800. MISSING = not measured yet.
 <!-- numbers:end -->
 
 ## Architecture
@@ -70,7 +75,7 @@ flowchart TD
   E --> RAW[("S3 raw/<br/>exact JSON, gzipped")]
   F --> PQ[("S3 parquet/<br/>one row per fact")]
   PQ --> L
-  L --> WH[("DuckDB or Snowflake<br/>raw → staging → intermediate → marts")]
+  L --> WH[("DuckDB, BigQuery or Snowflake<br/>raw → staging → intermediate → marts")]
   P -- "COPY into T__new, verify, swap in one transaction" --> PG[("PostgreSQL serving.*<br/>schema owned by Flyway")]
   PG --> API["Spring Boot API (Java 21)<br/>ETag · Caffeine · Bucket4j · Problem Details"]
   API --> NG["nginx: Angular SPA + /api proxy"]

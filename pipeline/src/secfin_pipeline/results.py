@@ -24,7 +24,8 @@ def git_info() -> tuple[str, bool]:
             out = subprocess.run(["git", "status", "--porcelain"], cwd=REPO_ROOT,
                                  capture_output=True, text=True, check=True).stdout
             # Generated evidence (results/, screenshots, README numbers) does not make the tree dirty.
-            generated = ("results/", "docs/screenshots/", "README.md", "DONE.md", "pipeline/universe/universe.csv")
+            generated = ("results/", "data/frozen/", "docs/screenshots/", "README.md", "DONE.md",
+                         "pipeline/universe/universe.csv")
             dirty = any(not line[3:].startswith(generated) for line in out.splitlines() if line.strip())
         else:
             dirty = dirty_env.lower() in ("1", "true", "yes")
