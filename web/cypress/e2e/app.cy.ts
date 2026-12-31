@@ -25,6 +25,8 @@ describe('search -> company -> chart', () => {
     cy.get('[data-cy=history-open]').click();
     cy.get('[data-cy=history-table] tbody tr').should('have.length.at.least', 2);
     cy.get('[data-cy=history-table]').should('contain', '10-K/A');
+    // the dialog fades in; contrast measured mid-fade is not what the user reads (D-053)
+    cy.get('mat-dialog-container').should('have.class', 'mdc-dialog--open').and('not.have.class', 'mdc-dialog--opening');
     cy.a11y('mat-dialog-container');
   });
 });
@@ -97,15 +99,27 @@ describe('pipeline status and API pages', () => {
 
 describe('errors are shown to the user', () => {
   it('shows a 429 with its retry time (stubbed)', () => {
-    // a company no earlier test opened: responses are cacheable (max-age=60), so a cached one would bypass the stub
-    cy.intercept('GET', '/api/v1/companies/NVDA', {
+    // A company no earlier test opened: responses are cacheable (max-age=60), so a cached one would bypass the stub.
+    // Both requests of the page are limited. With only the profile stubbed, the financials request reached the API,
+    // whose 404 (the fixture has no NVDA) replaced the 429 snack bar whenever it arrived second (D-053).
+    const limited = {
       statusCode: 429,
       headers: { 'content-type': 'application/problem+json', 'retry-after': '30' },
       body: { title: 'Too many requests', status: 429, detail: 'Rate limit of 60 requests per minute exceeded', code: 'RATE_LIMITED', retry_after_seconds: 30 },
-    });
+    };
+    cy.intercept('GET', '/api/v1/companies/NVDA', limited).as('profile');
+    cy.intercept('GET', '/api/v1/companies/NVDA/financials?*', limited).as('financials');
     cy.visit('/company/NVDA');
+    cy.wait(['@profile', '@financials']);
     cy.contains('Rate limit of 60 requests per minute exceeded Try again in 30 s.').should('be.visible');
     cy.contains('This company could not be loaded.');
+    // Material's snack bar first renders its text and button inside an aria-hidden wrapper, then moves them into the
+    // live region 150 ms later, which is when a screen reader hears them. Check the page in that settled state (D-053).
+    // The second error's snack bar replaces the first, so first wait until only one is left on the page.
+    cy.get('mat-snack-bar-container').should('have.length', 1);
+    cy.get('mat-snack-bar-container [aria-live]')
+      .should('contain', 'Try again in 30 s.')
+      .find('button').should('contain', 'Dismiss');
     cy.a11y();
   });
 });

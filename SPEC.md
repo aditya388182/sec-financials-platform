@@ -381,7 +381,7 @@ Coverage: JaCoCo report for the API; the measured line coverage goes to `results
 - `pipeline`: FROM the official Apache Airflow 3.x image for Python 3.12, installs `secfin_pipeline` with Airflow's constraints file, and dbt in `/opt/dbt-venv`.
 - `deploy/compose.dev.yml`: postgres (databases `secfin` and `airflow`), moto, airflow (init, api-server, scheduler, dag-processor), api, web. Every port bound to 127.0.0.1. `make dev` brings it up with the fixture published, so a visitor sees data with zero setup.
 
-### 12.2 CI (`.github/workflows/ci.yml`, every push and PR)
+### 12.2 CI (`.github/workflows/ci.yml`, every PR and every push to main; D-053)
 Jobs: pipeline (ruff, pytest, dbt build on the fixture) · api (`./mvnw verify` with Testcontainers, JaCoCo) · web (lint, unit tests, production build, `make contract` with no diff) · e2e (compose with the fixture, Cypress, screenshots and videos as artifacts on failure) · infra (`terraform fmt -check`, `terraform validate` for both stacks, tflint with the AWS ruleset, `trivy config`) · images (build all three for linux/amd64). A nightly schedule runs the live contract test.
 
 ### 12.3 Deploy (`.github/workflows/deploy.yml`, on push to main after CI passes, GitHub environment `production`)

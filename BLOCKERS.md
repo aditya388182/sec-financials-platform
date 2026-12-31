@@ -6,20 +6,9 @@ Nothing here was run by Claude Code: no `terraform apply`, no push, no AWS or Sn
 
 ---
 
-## B-0 Cross-check against SEC frames (once; calls SEC)
-
-The data was rebuilt and frozen in `data/frozen/2026-12-30/` (all dbt tests pass). Only the cross-check is left, and
-Claude Code cannot run it: a privacy plugin on the Mac refuses commands of Claude's that carry your email address.
-`results/crosscheck.json` is still the 2026-11-14 one until you run, in a terminal at the repo root:
-
-```bash
-SEC_USER_AGENT="<name> <email>" make crosscheck readme done
-git add results/crosscheck.json README.md DONE.md && git commit -m "results: cross-check on the 2026-12-30 data"
-```
-
 ## B-1 Phase 7a: BigQuery first, then Snowflake
 
-Neither has ever run. Expect to fix small things on the first run. Needs B-0 and `data/frozen/`.
+Neither has ever run. Expect to fix small things on the first run. Needs `data/frozen/`.
 
 ### BigQuery (free sandbox, no billing account, no key file)
 1. Open https://console.cloud.google.com/bigquery and sign in with your Google account. Accept the terms.

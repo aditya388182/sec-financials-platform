@@ -1099,8 +1099,8 @@ Demo GIF (search → company → as-of change): [docs/demo.gif](docs/demo.gif).
 
 ## 4. What's left for you (Phase 7, in order; exact commands in BLOCKERS.md)
 
-**7a BigQuery, then Snowflake (B-0, B-1; rewritten 2026-12-30)**
-Follow [BLOCKERS.md](BLOCKERS.md) B-0 and B-1. The list below is the original 2026-11-14 one and is superseded.
+**7a BigQuery, then Snowflake (B-1; rewritten 2026-12-30)**
+Follow [BLOCKERS.md](BLOCKERS.md) B-1. The list below is the original 2026-11-14 one and is superseded.
 
 **Original 7a list**
 1. Start the Snowflake trial; copy the account identifier.

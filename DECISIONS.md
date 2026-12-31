@@ -385,3 +385,17 @@ Evidence: the frozen input was rebuilt on DuckDB a second time with only rows fi
   older entries; **not verified**, the old files are gone. Fact values do not depend on this list (D-012).
 - Unchanged: assets identity 99.41%, 19 companies without financials, 1 warn.
 Not regenerated (they need Docker): publish proofs, Airflow runs, load test, e2e and tests.json, still from 2026-11-14.
+
+## D-053 Three timing faults in the e2e tests; CI once per pull request (2026-12-30)
+PR #1's e2e job failed. `web/`, `api/`, `deploy/` and the fixture are the same as on main, so the branch did not cause
+it, and no expected value depends on newer data. Reproduced locally (Postgres 16, API on JDK 22, `ng serve`).
+- **429 test, attempt 1.** Only the profile request was stubbed. The fixture has no NVDA, so the financials request got
+  a real 404 whose snack bar replaced the 429 one. Now both requests are stubbed with the 429.
+- **429 test, attempt 2.** Angular Material 22 renders a snack bar's text and Dismiss button inside `aria-hidden="true"`
+  and moves them to the live region 150 ms later. axe ran inside that window (`aria-hidden-focus`). The test now waits
+  for the single snack bar to reach the live region.
+- **History dialog** (same kind of fault, seen once locally and hidden by the retry): axe measured `color-contrast`
+  during the fade-in. The test now waits for the dialog to finish opening.
+The axe check, its impact levels and every earlier assertion are unchanged. The app is unchanged: the two Material
+states last a fraction of a second.
+- **CI trigger.** `push` is limited to main; PR branches run through `pull_request`. A branch without a PR gets no CI.

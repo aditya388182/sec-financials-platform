@@ -1,9 +1,10 @@
-# CI on every push and pull request (SPEC 12.2), plus a nightly live SEC contract test.
+# CI on every pull request and every push to main (SPEC 12.2), plus a nightly live SEC contract test.
 # Actions are pinned by commit SHA (tag in the comment).
 name: ci
 
 on:
   push:
+    branches: [main] # a PR branch is covered by pull_request, so it runs once
   pull_request:
   schedule:
     - cron: "17 5 * * *" # nightly: live SEC contract test
