@@ -301,3 +301,60 @@ It also showed that a departed company's old Parquet partitions would keep it se
 `raw.universe` from `universe.csv`; staging keeps only those CIKs; the snapshot uses `hard_deletes: invalidate`, so a
 departed company's row is closed (valid_to set); the relationship test on `dim_company.cik` applies to current rows only,
 since SCD2 history may outlive staging.
+
+## D-044 The lake can be a local folder (2026-12-30)
+The original build box is gone and this Mac has no Docker. `LAKE_BACKEND=local` uses `data/lake/` only (no S3, no moto);
+`make backfill-extract-local` also skips Postgres (a backfill marks every CIK changed, so it needs no filing state).
+Same code path otherwise, same 8 requests/s limiter. `results/backfill.json` records which was used (`s3_endpoint`).
+
+## D-045 One frozen input for every warehouse (2026-12-30)
+`data/frozen/<run_date>/` holds the run's four Parquet files, the universe CSV and a manifest of sha256 sums, committed
+to git (public SEC data) so that losing a machine does not lose the input. DuckDB, BigQuery and Snowflake load it with
+`secfin load --frozen`, which verifies the sums and writes the input's digest to `raw.input_manifest`; the adapter diff
+refuses to compare warehouses whose digests differ. A frozen input is never overwritten. The universe is **not**
+regenerated (D-040). Results that need Docker (publish proofs, Airflow, load test, e2e) keep their 2026-11-14 values and
+commits; only backfill, dbt, coverage and cross-check move to the new input.
+
+## D-046 Snowflake code reviewed against current documentation (2026-12-30, never run)
+- `START` is a reserved word (docs.snowflake.com/en/sql-reference/reserved-keywords), and the loader created it
+  unquoted: the first load would have failed. Columns are now quoted upper-case.
+- COPY remembers loaded files, so DELETE-then-COPY of the same file could leave a date empty: `FORCE = TRUE`, stage
+  cleared first and purged after.
+- `USE_VECTORIZED_SCANNER = TRUE` so Parquet logical types (date, decimal) are always honoured.
+- `load --rebuild` was ignored for Snowflake: old run dates survived. It now recreates the raw tables.
+- The cost script wrote 0 credits while ACCOUNT_USAGE (hours late) had no rows; it now writes null.
+- `.env` overrode `WAREHOUSE=snowflake` from make (scripts/with_env.sh); the caller's choice now wins.
+- Suspending an already suspended warehouse is treated as harmless.
+
+## D-047 BigQuery as a third target, within the free sandbox (2026-12-30, never run)
+Limits from docs.cloud.google.com/bigquery/docs/sandbox: 10 GiB storage **lifetime** (not refunded by deleting), 1 TiB
+of queries a month, tables and partitions expire after 60 days, no DML, no streaming, no billing account needed.
+- Loads are load jobs with WRITE_TRUNCATE (free, not DML); no per-date delete, every load rebuilds `raw`.
+- A second dbt snapshot is a MERGE (DML), so `snapshots.snap_companies` is dropped before each build and the
+  snapshot-rerun check is recorded as not run. SCD2 history therefore does not accumulate on BigQuery.
+- Dates span 2007 to 2027, so date partitions would expire at once: the cost test partitions by integer range on
+  `fiscal_year`.
+- Auth is `gcloud auth application-default login` (dbt `method: oauth`); no key file.
+- dbt-bigquery has its own lock (`dbt/requirements-bigquery.lock`) so the pipeline image does not grow. The Airflow DAG
+  does not offer BigQuery.
+- Every rebuild spends lifetime storage quota; `results/bigquery_cost.json` records the bytes held.
+
+## D-048 Dialect differences fixed in the models (2026-12-30)
+New or extended dispatch macros: `raw_col`, `date_from_parts`, `add_days` (dbt.dateadd is a DATETIME on BigQuery),
+`to_decimal` (BigQuery CAST takes no scale), `double_type`/`ratio`. Also: `dbt.type_string()` instead of `varchar`,
+explicit `nulls last` (BigQuery sorts NULLs first), a `period_end` tie-breaker for the year-over-year `lag` (a company
+that moved its year end has two rows for one fiscal quarter), the mean coverage rounded in decimal, a correlated
+subquery in `mart_data_quality` rewritten as a join, and `within` (reserved) renamed in the coverage query.
+Checked offline: on the fixture, every mart row is identical before and after on DuckDB, and identical under
+BigQuery's and Snowflake's NULL ordering; all models and tests compile for both targets and parse with sqlglot.
+Parsing is not execution: types and functions are only proven when the warehouses run.
+
+## D-049 Adapter diff and cost comparison (2026-12-30)
+Counts and sums cannot see values swapped between rows, so the diff also compares an order-independent sha256 digest of
+every row of the eight served marts, between every configured pair. The cost comparison runs four query shapes: on
+BigQuery against plain, partitioned, clustered and both copies of `fct_financials_history` (bytes processed and billed);
+on Snowflake, elapsed time, bytes scanned and metered credits. At this size BigQuery's 10 MB billing minimum and small
+tables may hide any benefit; the numbers are reported as measured.
+
+## D-050 Deploy is skipped until AWS exists (2026-12-30)
+Without `AWS_DEPLOY_ROLE_ARN` the deploy job failed at the credentials step after every green CI on main. It now skips.

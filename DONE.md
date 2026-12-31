@@ -65,6 +65,10 @@ Summary table (same generator as the README):
 | Cypress e2e tests (axe on every page) | 8 | tests.json |
 | API latency p50 / p95 / p99 ms (local Gatling) | 6.0 / 15.0 / 27.0 | api_latency.json |
 | Full Airflow DAG run (status, wall s) | success, 279.7 | airflow_run.json |
+| dbt on BigQuery, data tests (pass / warn / fail) | MISSING / MISSING / MISSING | dbt_bigquery.json |
+| BigQuery vs DuckDB marts match exactly | MISSING | adapter_diff.json |
+| BigQuery bytes processed, one company series: plain / partitioned and clustered | MISSING / MISSING | bigquery_cost.json |
+| dbt on Snowflake, data tests (pass / warn / fail) | MISSING / MISSING / MISSING | dbt_snowflake.json |
 | Snowflake vs DuckDB marts match exactly | MISSING | adapter_diff.json (Phase 7a) |
 | Snowflake credits used | MISSING | snowflake_cost.json (Phase 7a) |
 | Production smoke test passed | MISSING | deploy_smoke.json (Phase 7b) |
@@ -1091,7 +1095,10 @@ Demo GIF (search → company → as-of change): [docs/demo.gif](docs/demo.gif).
 
 ## 4. What's left for you (Phase 7, in order; exact commands in BLOCKERS.md)
 
-**7a Snowflake (B-1)**
+**7a BigQuery, then Snowflake (B-0, B-1; rewritten 2026-12-30)**
+Follow [BLOCKERS.md](BLOCKERS.md) B-0 and B-1. The list below is the original 2026-11-14 one and is superseded.
+
+**Original 7a list**
 1. Start the Snowflake trial; copy the account identifier.
 2. Create the key pair in `~/.snowflake/` on the build box.
 3. Run `snowflake/setup.sql` in Snowsight with your public key.

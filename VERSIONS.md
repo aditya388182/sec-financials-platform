@@ -33,6 +33,8 @@ Runtime pins equal the versions in Airflow's constraints file so the package ins
 | dbt-core | 1.12.6 | 2026-10-14 | separate venv |
 | dbt-duckdb | 1.11.1 | 2026-10-26 | |
 | dbt-snowflake | 1.12.4 | 2026-10-22 | |
+| dbt-bigquery | 1.12.1 | 2026-09-15 | own lock, `dbt/requirements-bigquery.lock` (resolves google-cloud-bigquery 3.47.0, 2026-10-29) |
+| google-cloud-bigquery | 3.45.0 | 2026-09-03 | pipeline extra `bigquery`, = constraints |
 | pytest | 9.2.0 | 2026-10-27 | |
 | respx | 0.23.1 | 2026-04-08 | |
 | moto[server,s3] | 5.2.5 | 2026-10-27 | also the `motoserver/moto:5.2.5` image |
