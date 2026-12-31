@@ -59,7 +59,7 @@ Every number below is generated from `results/*.json` by `make readme`; nothing 
 | Snowflake credits used | MISSING | `results/snowflake_cost.json` (Phase 7a) |
 | Production smoke test passed | MISSING | `results/deploy_smoke.json` (Phase 7b) |
 
-Results generated at commits: 0ac9d17, 6458366, a958d9a, ca8966c. MISSING = not measured yet.
+Results generated at commits: 0ac9d17, 19d298f, 6458366, a958d9a, ca8966c. MISSING = not measured yet.
 <!-- numbers:end -->
 
 ## Architecture

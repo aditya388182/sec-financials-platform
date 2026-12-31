@@ -797,13 +797,13 @@ commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:32:27+00:00 ·
 
 ### results/dbt_fixture.json
 
-commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:34:16+00:00 · command `make dbt-fixture`
+commit `19d298f6aae7` · dirty `False` · generated 2026-12-31T00:03:02+00:00 · command `make dbt-fixture`
 
 ```json
 {
  "target": "ci",
  "dbt_version": "1.12.6",
- "elapsed_seconds": 9.6,
+ "elapsed_seconds": 2.0,
  "models": {
   "success": 23
  },
@@ -815,13 +815,13 @@ commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:34:16+00:00 ·
   "success": 1
  },
  "tests": {
-  "pass": 103,
+  "pass": 105,
   "warn": 1,
   "fail": 0,
   "error": 0,
   "skipped": 0
  },
- "tests_total": 104,
+ "tests_total": 106,
  "unit_tests": {
   "pass": 5,
   "fail": 0,
@@ -836,7 +836,7 @@ commit `ca8966ce6d16` · dirty `False` · generated 2026-11-14T06:34:16+00:00 ·
    "failures": 1
   }
  ],
- "wall_seconds": 20.1,
+ "wall_seconds": 5.3,
  "exit_code": 0,
  "snapshot_second_run": {
   "snapshots": {
