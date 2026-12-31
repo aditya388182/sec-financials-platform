@@ -31,14 +31,14 @@ Every number below is generated from `results/*.json` by `make readme`; nothing 
 |---|---|---|
 | Universe (companies) | 500 | `results/universe.json` |
 | Revenue frame used | CY2025 | `results/universe.json` |
-| Fact rows in the full backfill | 1,156,080 | `results/backfill.json` |
+| Fact rows in the full backfill | 1,158,863 | `results/backfill.json` |
 | SEC requests in the backfill | 1,000 | `results/backfill.json` |
 | Highest SEC requests in any 1 s window (cap 8) | 8 | `results/backfill.json` |
-| Backfill wall time (s) | 176.8 | `results/backfill.json` |
-| dbt data tests on the full universe (pass / warn / fail) | 103 / 1 / 0 | `results/dbt.json` |
+| Backfill wall time (s) | 155.6 | `results/backfill.json` |
+| dbt data tests on the full universe (pass / warn / fail) | 105 / 1 / 0 | `results/dbt.json` |
 | dbt unit tests passing | 5 | `results/dbt.json` |
 | Assets = liabilities + equity within 0.5% (pass rate %) | 99.41 | `results/dbt.json` |
-| Coverage of the last 12 quarters (% of company-quarters) | 83.75 | `results/coverage.json` |
+| Coverage of the last 12 quarters (% of company-quarters) | 83.56 | `results/coverage.json` |
 | Frames cross-check matches (of sample) | 100 / 100 | `results/crosscheck.json` |
 | Kill-mid-publish: old version kept | True | `results/publish_test.json` |
 | Kill-mid-publish against the API: 200 with the old X-Data-Version | True | `results/publish_test_api.json` |
@@ -59,7 +59,7 @@ Every number below is generated from `results/*.json` by `make readme`; nothing 
 | Snowflake credits used | MISSING | `results/snowflake_cost.json` (Phase 7a) |
 | Production smoke test passed | MISSING | `results/deploy_smoke.json` (Phase 7b) |
 
-Results generated at commits: 0ac9d17, 19d298f, 6458366, a958d9a, ca8966c. MISSING = not measured yet.
+Results generated at commits: 0ac9d17, 19d298f, 6458366, a958d9a, ca8966c, efd2800. MISSING = not measured yet.
 <!-- numbers:end -->
 
 ## Architecture

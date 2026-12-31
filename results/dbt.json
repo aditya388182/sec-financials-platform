@@ -1,11 +1,11 @@
 {
-  "commit": "ca8966ce6d163a80707f0d885e6be2d6ff87b5d8",
+  "commit": "efd28000b80f68114629b87f61420b2142b0b99a",
   "dirty": false,
-  "generated_at_utc": "2026-11-14T06:32:27+00:00",
-  "command": "make dbt",
+  "generated_at_utc": "2026-12-31T00:25:04+00:00",
+  "command": "make frozen-duckdb",
   "target": "duckdb",
   "dbt_version": "1.12.6",
-  "elapsed_seconds": 27.8,
+  "elapsed_seconds": 13.0,
   "models": {
     "success": 23
   },
@@ -17,13 +17,13 @@
     "success": 1
   },
   "tests": {
-    "pass": 103,
+    "pass": 105,
     "warn": 1,
     "fail": 0,
     "error": 0,
     "skipped": 0
   },
-  "tests_total": 104,
+  "tests_total": 106,
   "unit_tests": {
     "pass": 5,
     "fail": 0,
@@ -38,7 +38,7 @@
       "failures": 217
     }
   ],
-  "wall_seconds": 34.9,
+  "wall_seconds": 16.9,
   "exit_code": 0,
   "snapshot_second_run": {
     "snapshots": {
@@ -52,11 +52,11 @@
       "skipped": 0
     }
   },
-  "snapshot_rows": 501,
-  "snapshot_ciks": 501,
+  "snapshot_rows": 500,
+  "snapshot_ciks": 500,
   "assets_identity": {
-    "pairs": 36595,
-    "within_0_5_pct": 36378,
+    "pairs": 36663,
+    "within_0_5_pct": 36446,
     "pass_rate_pct": 99.41
   },
   "duckdb_path": "dev.duckdb"
