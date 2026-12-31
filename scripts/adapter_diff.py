@@ -34,12 +34,23 @@ def main() -> None:
                 if os.environ.get(var)]
     if len(targets) == 1:
         sys.exit("set BIGQUERY_PROJECT and/or SNOWFLAKE_ACCOUNT: there is nothing to compare DuckDB with")
-    inputs = {t: query(replace(base, warehouse=t), "select input_sha256 from raw.input_manifest")[0]["input_sha256"]
-              for t in targets}
+    inputs, skipped = {}, {}
+    for t in targets:
+        try:
+            rows = query(replace(base, warehouse=t), "select input_sha256 from raw.input_manifest")
+            inputs[t] = rows[0]["input_sha256"]
+        except Exception as exc:  # configured but not loaded yet (e.g. Snowflake while doing BigQuery first)
+            if t == "duckdb":
+                raise
+            skipped[t] = f"{type(exc).__name__}: {str(exc)[:300]}"
+            print(f"SKIPPED {t}: {skipped[t]}", file=sys.stderr)
+    targets = list(inputs)
+    if len(targets) == 1:
+        sys.exit("no configured warehouse could be read: load one first")
     if len(set(inputs.values())) != 1 or "not-frozen" in inputs.values():
         sys.exit(f"the warehouses were not loaded from the same frozen input: {inputs}")
     pairs = compare({t: snapshot(replace(base, warehouse=t)) for t in targets})
-    payload = {"input_sha256": inputs["duckdb"], "targets": targets, "pairs": pairs,
+    payload = {"input_sha256": inputs["duckdb"], "targets": targets, "skipped": skipped, "pairs": pairs,
                "exact_match": all(p["exact_match"] for p in pairs.values())}
     write_result("adapter_diff", payload, command="make adapter-diff")
     print({name: p["exact_match"] for name, p in pairs.items()})
