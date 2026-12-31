@@ -16,6 +16,8 @@ dependencies = [
 [project.optional-dependencies]
 # Snowflake loads (Phase 7a). Pinned to the Airflow 3.3.2 constraints version.
 snowflake = ["snowflake-connector-python==4.7.3"]
+# BigQuery loads and cost comparison. Same version as in the Airflow constraints file.
+bigquery = ["google-cloud-bigquery==3.45.0"]
 
 [project.scripts]
 secfin = "secfin_pipeline.cli:main"

@@ -29,7 +29,7 @@ jobs:
       - name: Python and dependencies
         run: |
           uv python install 3.12.16
-          cd pipeline && uv sync --frozen
+          cd pipeline && uv sync --frozen --extra bigquery
       - name: ruff
         run: cd pipeline && uv run --frozen ruff check src tests ../scripts ../airflow
       - name: dbt venv

@@ -22,7 +22,7 @@ select distinct
     src.unit,
     src.{{ raw_col('start') }} as period_start,
     src.{{ raw_col('end') }} as period_end,
-    cast(src.val as decimal(38, 6)) as val,
+    {{ to_decimal('src.val', 38, 6) }} as val,
     src.accn,
     src.fy as filing_fy,
     src.fp as filing_fp,

@@ -23,3 +23,14 @@ secfin:
       private_key_passphrase: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PASSPHRASE', '') }}"
       threads: 4
       client_session_keep_alive: false
+    bigquery:
+      type: bigquery
+      method: oauth  # application-default credentials from `gcloud auth application-default login`; no key file
+      project: "{{ env_var('BIGQUERY_PROJECT', '') }}"
+      dataset: secfin
+      location: "{{ env_var('BIGQUERY_LOCATION', 'US') }}"
+      threads: 4
+      job_execution_timeout_seconds: 900
+      job_retries: 1
+      # a runaway query stops here instead of using up the sandbox's monthly 1 TiB
+      maximum_bytes_billed: 20000000000

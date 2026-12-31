@@ -6,7 +6,7 @@ with f as (
     select * from {{ ref('fct_financials') }} where period_type = 'quarter'
 ),
 ref_date as (
-    select {{ dbt.dateadd('day', -60, 'max(filed)') }} as d from {{ ref('fct_financials_history') }}
+    select {{ add_days(-60, 'max(filed)') }} as d from {{ ref('fct_financials_history') }}
 ),
 window_bounds as (
     select
@@ -16,8 +16,8 @@ window_bounds as (
 fq as (
     select
         f.*,
-        cast(extract(year from {{ dbt.dateadd('day', -45, 'f.period_end') }}) as integer) * 4
-          + cast(extract(quarter from {{ dbt.dateadd('day', -45, 'f.period_end') }}) as integer) - 1 as cal_idx
+        cast(extract(year from {{ add_days(-45, 'f.period_end') }}) as integer) * 4
+          + cast(extract(quarter from {{ add_days(-45, 'f.period_end') }}) as integer) - 1 as cal_idx
     from f
 ),
 companies as (
@@ -59,7 +59,7 @@ select
     g.metric,
     coalesce(p.quarters_present, 0) as quarters_present,
     {{ n }} as quarters_expected,
-    cast(round(100.0 * coalesce(p.quarters_present, 0) / {{ n }}, 2) as decimal(6, 2)) as coverage_pct,
+    {{ to_decimal('round(100.0 * coalesce(p.quarters_present, 0) / ' ~ n ~ ', 2)', 6, 2) }} as coverage_pct,
     coalesce(p.derived_quarters, 0) as derived_quarters,
     coalesce(t.distinct_tags, 0) as distinct_tags,
     coalesce(t.distinct_tags, 0) > 1 as tag_switched,

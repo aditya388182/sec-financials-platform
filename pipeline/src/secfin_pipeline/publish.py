@@ -33,6 +33,8 @@ from typing import Any
 import psycopg
 from psycopg import sql
 
+from secfin_pipeline import warehouse
+from secfin_pipeline.digest import rows_digest
 from secfin_pipeline.results import git_info
 from secfin_pipeline.settings import Settings
 
@@ -105,25 +107,15 @@ def _norm(v: Any) -> str:
 
 # ---------------------------------------------------------------- warehouse side
 class WarehouseSource:
-    """Reads mart rows and checksums. DuckDB exports CSV natively; Snowflake streams rows."""
+    """Reads mart rows and checksums. DuckDB exports CSV natively; Snowflake and BigQuery stream rows."""
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
     @contextmanager
     def open(self) -> Iterator[WarehouseSource]:
-        if self.settings.warehouse == "snowflake":
-            from secfin_pipeline.load import snowflake_connect
-
-            self._conn = snowflake_connect()
-        else:
-            import duckdb
-
-            self._conn = duckdb.connect(str(self.settings.duckdb_path), read_only=True)
-        try:
+        with warehouse.connect(self.settings) as self._conn:
             yield self
-        finally:
-            self._conn.close()
 
     def checksum(self, spec: TableSpec) -> dict[str, str]:
         cur = self._conn.cursor()
@@ -131,16 +123,21 @@ class WarehouseSource:
         cols = [d[0].lower() for d in cur.description]
         return {c: _norm(v) for c, v in zip(cols, cur.fetchone(), strict=True)}
 
+    def row_digest(self, spec: TableSpec) -> str:
+        cur = self._conn.cursor()
+        cur.execute(f"select {', '.join(spec.columns)} from {spec.source}")
+        return rows_digest(row for batch in iter(lambda: cur.fetchmany(20_000), []) for row in batch)[1]
+
     def write_csv(self, spec: TableSpec, path: Path) -> None:
         cols = ", ".join(spec.columns)
-        if self.settings.warehouse == "snowflake":
+        if self.settings.warehouse != "duckdb":
             import csv
 
             cur = self._conn.cursor()
             cur.execute(f"select {cols} from {spec.source}")
             with path.open("w", newline="") as f:
                 w = csv.writer(f)
-                for row in cur:
+                for row in iter(cur.fetchone, None):
                     w.writerow(["" if v is None else v for v in row])
             return
         target = str(path).replace("'", "''")

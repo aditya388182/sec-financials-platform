@@ -60,12 +60,12 @@ select
     fiscal_year,
     fiscal_year_end_date,
     fiscal_quarter,
-    case when period_type = 'annual' then 'FY' || cast(fiscal_year as varchar)
-         else 'FY' || cast(fiscal_year as varchar) || ' Q' || cast(fiscal_quarter as varchar) end as fiscal_label,
+    case when period_type = 'annual' then 'FY' || cast(fiscal_year as {{ dbt.type_string() }})
+         else 'FY' || cast(fiscal_year as {{ dbt.type_string() }}) || ' Q' || cast(fiscal_quarter as {{ dbt.type_string() }}) end as fiscal_label,
     period_start,
     canonical_end as period_end,
     period_end as reported_period_end,
-    cast(val as decimal(38, 6)) as value,
+    {{ to_decimal('val', 38, 6) }} as value,
     accn,
     form,
     filed,

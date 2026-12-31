@@ -186,20 +186,58 @@ load: images ## Gatling (Java DSL) against the e2e stack, labelled local -> resu
 	$(UVRUN) python scripts/load_result.py api/target/gatling-console.log $(LOAD_RATE) $(LOAD_SECONDS) http://127.0.0.1:8082
 	$(E2E) down -v
 
-# ---------------------------------------------------------------- Snowflake (Phase 7a; needs SNOWFLAKE_* in .env)
+# ---------------------------------------------------------------- frozen input (every warehouse loads the same files)
+# Newest frozen input unless FROZEN=data/frozen/<date> is given.
+FROZEN ?= $(lastword $(sort $(wildcard $(ROOT)/data/frozen/*)))
+.PHONY: freeze frozen-duckdb rebuild-data
+freeze: ## Copy the DATE run's Parquet + universe to data/frozen/DATE with sha256 checksums (never overwrites)
+	LAKE_BACKEND=local $(ENV) $(UVRUN) secfin freeze --date $(DATE)
+
+frozen-duckdb: dbt-venv ## Fresh warehouse/dev.duckdb from the frozen input -> results/dbt.json, coverage.json
+	rm -f $(ROOT)/warehouse/dev.duckdb
+	$(ENV) $(UVRUN) secfin load --frozen $(FROZEN)
+	$(ENV) $(UVRUN) secfin dbt --result-command "make frozen-duckdb"
+	$(ENV) $(UVRUN) secfin coverage
+
+rebuild-data: ## SEC extract (live) -> freeze -> DuckDB build -> cross-check. No Docker. Needs SEC_USER_AGENT
+	$(MAKE) backfill-extract-local DATE=$(DATE)
+	$(MAKE) freeze DATE=$(DATE)
+	$(MAKE) frozen-duckdb FROZEN=$(ROOT)/data/frozen/$(DATE)
+	$(MAKE) crosscheck
+
+# ---------------------------------------------------------------- BigQuery (needs `gcloud auth application-default login`)
+BQRUN := $(ENV) uv run --project $(ROOT)/pipeline --frozen --extra bigquery
+.PHONY: dbt-venv-bigquery bigquery-load bigquery-dbt bigquery-cost bigquery
+dbt-venv-bigquery: dbt-venv ## Add dbt-bigquery to dbt's virtualenv from dbt/requirements-bigquery.lock
+	VIRTUAL_ENV=$(DBT_VENV) uv pip install -q -r $(ROOT)/dbt/requirements-bigquery.lock
+
+bigquery-load: ## Load the frozen input into the BigQuery dataset raw (load jobs, no DML)
+	WAREHOUSE=bigquery $(BQRUN) secfin load --frozen $(FROZEN)
+
+bigquery-dbt: dbt-venv-bigquery ## dbt build on BigQuery -> results/dbt_bigquery.json
+	WAREHOUSE=bigquery DBT_TARGET=bigquery $(BQRUN) secfin dbt --result-name dbt_bigquery --result-command "make bigquery-dbt"
+
+bigquery-cost: ## Bytes scanned per query with and without partitioning/clustering -> results/bigquery_cost.json
+	$(BQRUN) python scripts/cost_compare.py bigquery
+
+bigquery: bigquery-load bigquery-dbt adapter-diff bigquery-cost readme ## Everything for BigQuery, in order
+
+# ---------------------------------------------------------------- Snowflake (needs SNOWFLAKE_* in .env)
 SFRUN := $(ENV) uv run --project $(ROOT)/pipeline --frozen --extra snowflake
-.PHONY: snowflake-load snowflake-dbt adapter-diff snowflake-cost
-snowflake-load: ## Load every Parquet file in the lake into SECFIN.RAW (PUT + COPY INTO ... MATCH_BY_COLUMN_NAME)
-	WAREHOUSE=snowflake $(SFRUN) secfin load --rebuild
+.PHONY: snowflake-load snowflake-dbt snowflake-cost snowflake adapter-diff
+snowflake-load: ## Load the frozen input into SECFIN.RAW (PUT + COPY INTO ... MATCH_BY_COLUMN_NAME)
+	WAREHOUSE=snowflake $(SFRUN) secfin load --frozen $(FROZEN)
 
 snowflake-dbt: dbt-venv ## dbt build on Snowflake (same project, target snowflake) -> results/dbt_snowflake.json
 	WAREHOUSE=snowflake DBT_TARGET=snowflake $(SFRUN) secfin dbt --result-name dbt_snowflake --result-command "make snowflake-dbt"
 
-adapter-diff: ## Snowflake vs DuckDB marts (row counts and sums) -> results/adapter_diff.json
-	$(SFRUN) python scripts/adapter_diff.py
+snowflake-cost: ## Query time and bytes on Snowflake, plus metered credits -> results/snowflake_cost.json
+	$(SFRUN) python scripts/cost_compare.py snowflake
 
-snowflake-cost: ## Credits used, from ACCOUNT_USAGE -> results/snowflake_cost.json
-	$(SFRUN) python scripts/snowflake_cost.py
+snowflake: snowflake-load snowflake-dbt adapter-diff snowflake-cost readme ## Everything for Snowflake, in order
+
+adapter-diff: ## DuckDB vs every configured warehouse: counts, sums, row digests -> results/adapter_diff.json
+	$(ENV) uv run --project $(ROOT)/pipeline --frozen --extra bigquery --extra snowflake python scripts/adapter_diff.py
 
 # ---------------------------------------------------------------- Terraform
 .PHONY: infra-validate infra-up infra-down

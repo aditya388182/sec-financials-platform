@@ -32,9 +32,11 @@ env:
 
 jobs:
   deploy:
+    # skipped, not failed, until the AWS bootstrap stack exists and the repository variable is set (BLOCKERS.md B-2)
     if: >-
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
-      || (github.event_name == 'workflow_dispatch' && !inputs.run_pipeline_once)
+      vars.AWS_DEPLOY_ROLE_ARN != '' &&
+      ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      || (github.event_name == 'workflow_dispatch' && !inputs.run_pipeline_once))
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 45

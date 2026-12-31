@@ -131,31 +131,60 @@ def cmd_load(args: argparse.Namespace, settings: Settings) -> None:
 
     from secfin_pipeline import load as ld
 
-    if args.fixture:
+    frozen = {}
+    if args.frozen:
+        from secfin_pipeline.freeze import frozen_files, verify
+
+        manifest = verify(Path(args.frozen))
+        files, rebuild = frozen_files(Path(args.frozen), manifest["run_date"]), True
+        frozen = {"universe_csv": Path(args.frozen) / "universe.csv", "input_sha256": manifest["input_sha256"]}
+    elif args.fixture:
         files, rebuild = ld.fixture_files(Path(args.fixture)), True
     elif args.rebuild:
         files, rebuild = ld.all_files(Lake(settings)), True
     else:
         files, rebuild = ld.run_files(Lake(settings), args.date), False
     if settings.warehouse == "snowflake":
-        counts = ld.load_snowflake(files)
+        counts = ld.load_snowflake(files, rebuild=rebuild, **frozen)
+    elif settings.warehouse == "bigquery":
+        counts = ld.load_bigquery(files, **frozen)
+    elif settings.warehouse == "duckdb":
+        counts = ld.load_duckdb(settings.duckdb_path, files, rebuild=rebuild, **frozen)
     else:
-        counts = ld.load_duckdb(settings.duckdb_path, files, rebuild=rebuild)
-    print(json.dumps({"warehouse": settings.warehouse, "rows": counts}))
+        raise ValueError(f"unknown WAREHOUSE {settings.warehouse!r}")
+    print(json.dumps({"warehouse": settings.warehouse, "input_sha256": frozen.get("input_sha256"), "rows": counts}))
+
+
+def cmd_freeze(args: argparse.Namespace, settings: Settings) -> None:
+    from secfin_pipeline.freeze import freeze, verify
+    from secfin_pipeline.settings import REPO_ROOT
+
+    out = freeze(Lake(settings), args.date, settings.universe_csv, REPO_ROOT / "data" / "frozen")
+    print(json.dumps({"frozen": str(out), "input_sha256": verify(out)["input_sha256"]}))
 
 
 def cmd_dbt(args: argparse.Namespace, settings: Settings) -> None:
     from secfin_pipeline.coverage import assets_identity
     from secfin_pipeline.dbt_runner import run_dbt
 
+    if settings.warehouse == "bigquery":
+        # A second snapshot is a MERGE, and the sandbox has no DML: always build the snapshot from scratch.
+        from secfin_pipeline.load import bigquery_client
+
+        client = bigquery_client()
+        client.delete_table(f"{client.project}.snapshots.snap_companies", not_found_ok=True)
     summary = run_dbt(settings, ["build"])
     # The snapshot must survive a second run without duplicates (SPEC 11): run it again, then its test.
-    snap2 = run_dbt(settings, ["snapshot"])
-    rerun_test = run_dbt(settings, ["test", "--select", "assert_snapshot_no_duplicates"])
+    if settings.warehouse == "bigquery":
+        second_run: Any = "not run: the BigQuery sandbox has no DML, and a second snapshot is a MERGE"
+    else:
+        snap2 = run_dbt(settings, ["snapshot"])
+        rerun_test = run_dbt(settings, ["test", "--select", "assert_snapshot_no_duplicates"])
+        second_run = {"snapshots": snap2["snapshots"], "duplicate_test": rerun_test["tests"]}
     from secfin_pipeline.warehouse import query
 
     snap_rows = query(settings, "select count(*) as n, count(distinct cik) as ciks from snapshots.snap_companies")[0]
-    summary["snapshot_second_run"] = {"snapshots": snap2["snapshots"], "duplicate_test": rerun_test["tests"]}
+    summary["snapshot_second_run"] = second_run
     summary["snapshot_rows"] = int(snap_rows["n"])
     summary["snapshot_ciks"] = int(snap_rows["ciks"])
     summary["assets_identity"] = assets_identity(settings)
@@ -224,8 +253,12 @@ def build_parser() -> argparse.ArgumentParser:
     ld = sub.add_parser("load", help="load Parquet into the warehouse raw schema")
     ld.add_argument("--date", type=_date)
     ld.add_argument("--rebuild", action="store_true", help="recreate raw tables from every Parquet in the lake")
+    ld.add_argument("--frozen", help="load a frozen input directory (checksums verified)")
     ld.add_argument("--fixture", help="load the committed fixture directory instead of the lake")
     ld.set_defaults(fn=cmd_load)
+    fz = sub.add_parser("freeze", help="copy one run's Parquet to data/frozen/<date> with checksums")
+    fz.add_argument("--date", type=_date, required=True)
+    fz.set_defaults(fn=cmd_freeze)
     d = sub.add_parser("dbt", help="dbt build + snapshot rerun; writes results/dbt.json")
     d.add_argument("--no-result", action="store_true")
     d.add_argument("--result-name", default="dbt")

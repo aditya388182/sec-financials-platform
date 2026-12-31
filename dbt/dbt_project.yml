@@ -31,11 +31,11 @@ seeds:
   secfin:
     +schema: seeds
     metric_tag_map:
-      +column_types: {metric: varchar, tag: varchar, priority: integer, unit: varchar, period_type: varchar, additive: boolean}
+      +column_types: {metric: "{{ 'string' if target.type == 'bigquery' else 'varchar' }}", tag: "{{ 'string' if target.type == 'bigquery' else 'varchar' }}", priority: integer, unit: "{{ 'string' if target.type == 'bigquery' else 'varchar' }}", period_type: "{{ 'string' if target.type == 'bigquery' else 'varchar' }}", additive: boolean}
     metric_definitions:
-      +column_types: {metric: varchar, label: varchar, unit: varchar, period_type: varchar, additive: boolean, description: varchar, sort_order: integer}
+      +column_types: {metric: "{{ 'string' if target.type == 'bigquery' else 'varchar' }}", label: "{{ 'string' if target.type == 'bigquery' else 'varchar' }}", unit: "{{ 'string' if target.type == 'bigquery' else 'varchar' }}", period_type: "{{ 'string' if target.type == 'bigquery' else 'varchar' }}", additive: boolean, description: "{{ 'string' if target.type == 'bigquery' else 'varchar' }}", sort_order: integer}
     excluded_companies:
-      +column_types: {cik: integer, reason: varchar}
+      +column_types: {cik: integer, reason: "{{ 'string' if target.type == 'bigquery' else 'varchar' }}"}
 
 snapshots:
   secfin:

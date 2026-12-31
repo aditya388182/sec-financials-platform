@@ -63,8 +63,8 @@ anchors as (
     from nominal_anchors n
     left join actual_range r on r.cik = n.cik
     where r.cik is null
-       or n.anchor < {{ dbt.dateadd('day', -14, 'r.first_anchor') }}
-       or n.anchor > {{ dbt.dateadd('day', 14, 'r.last_anchor') }}
+       or n.anchor < {{ add_days(-14, 'r.first_anchor') }}
+       or n.anchor > {{ add_days(14, 'r.last_anchor') }}
 ),
 picked as (
     select
@@ -77,7 +77,7 @@ picked as (
     from ends e
     join anchors a
       on a.cik = e.cik
-     and a.anchor >= {{ dbt.dateadd('day', -tol, 'e.period_end') }}
+     and a.anchor >= {{ add_days(-tol, 'e.period_end') }}
 ),
 labelled as (
     select
@@ -86,7 +86,7 @@ labelled as (
         anchor as fiscal_year_end_date,
         anchor_source,
         days_to_anchor,
-        cast(extract(year from {{ dbt.dateadd('day', -7, 'anchor') }}) as integer) as fiscal_year,
+        cast(extract(year from {{ add_days(-7, 'anchor') }}) as integer) as fiscal_year,
         case
             when days_to_anchor <= {{ tol }} then 4
             else 4 - cast(round(days_to_anchor / 91.3125) as integer)
