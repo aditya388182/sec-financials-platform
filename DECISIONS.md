@@ -358,3 +358,15 @@ tables may hide any benefit; the numbers are reported as measured.
 
 ## D-050 Deploy is skipped until AWS exists (2026-12-30)
 Without `AWS_DEPLOY_ROLE_ARN` the deploy job failed at the credentials step after every green CI on main. It now skips.
+
+## D-051 Empty flatten in the local lake, and volume guards (2026-12-30, bug found by the first local rebuild)
+The first `make rebuild-data` extracted all 500 companies and flattened 0 facts. SEC's format was unchanged and the raw
+files were intact: `Lake.list_keys` in local mode treated the prefix `manifests/date=D/extract_` as a directory, while
+S3 treats it as a string prefix, so flatten saw no extraction records. The same made `detect`'s cleanup of old extract
+manifests a no-op locally. The 5-company fixture is prebuilt Parquet and never ran extract then flatten locally; a test
+now does. Flatten, freeze and load accepted an empty result; dbt's AAPL test was the first thing to fail. Now
+(`checks.py`): flatten fails if a changed company has no extraction record; flatten, freeze and verify fail on zero
+facts, or, from 20 companies up, if under 80% of companies have facts or the mean is under 500 rows; a load that replaces
+the raw tables fails on zero facts. The limits are loose on purpose (a normal full run has thousands of rows per company).
+`make reflatten` redid flatten from the saved raw files and corrected `results/backfill.json`; its extraction figures are
+from the original SEC run.

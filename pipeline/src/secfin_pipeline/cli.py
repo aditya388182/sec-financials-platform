@@ -108,6 +108,39 @@ def cmd_backfill(args: argparse.Namespace, settings: Settings) -> None:
     )
 
 
+def cmd_reflatten(args: argparse.Namespace, settings: Settings) -> None:
+    """Flatten an already extracted run again, from the saved raw files (no SEC requests), and correct
+    results/backfill.json: the extraction figures stay as measured then, the flatten figures are replaced."""
+    run_date = args.date
+    lake = Lake(settings)
+    path = settings.results_dir / "backfill.json"
+    old = json.loads(path.read_text())
+    if old["run_date"] != run_date.isoformat():
+        raise SystemExit(f"{path} is for {old['run_date']}, not {run_date}")
+    flat = steps.step_flatten(settings, run_date, lake=lake)
+    ex = [e for m in steps.extract_manifests(lake, run_date) for e in m["extractions"]]
+    keep = {k: v for k, v in old.items() if k not in ("commit", "dirty", "generated_at_utc", "command")}
+    keep.update({
+        "companyfacts_written": sum(e["status"] == "written" for e in ex),
+        "companyfacts_not_found": sum(e["status"] == "not_found" for e in ex),
+        "fact_rows": flat["fact_rows"],
+        "values_rounded_to_6dp": flat["values_rounded_to_6dp"],
+        "raw_json_bytes": sum(e["json_bytes"] for e in ex),
+        "raw_gzip_bytes_companyfacts": sum(e["stored_bytes"] for e in ex),
+        "parquet_bytes": flat["parquet_bytes"],
+        "parquet_bytes_total": sum(flat["parquet_bytes"].values()),
+        "flatten_seconds": flat["seconds"],
+        "wall_seconds": round(old["extract_seconds"] + flat["seconds"], 1),
+        "extraction_measured_at": {k: old.get("extraction_measured_at", old)[k]
+                                   for k in ("commit", "generated_at_utc")},
+        "note": "extraction figures (requests, bytes downloaded, extract_seconds) are from the SEC run in "
+                "extraction_measured_at; flatten ran again from its saved files; wall_seconds is the sum of the two",
+    })
+    write_result("backfill", keep, command=f"make reflatten DATE={run_date.isoformat()}",
+                 results_dir=settings.results_dir)
+    print(json.dumps({k: flat[k] for k in ("companyfacts_flattened", "fact_rows", "filings")}))
+
+
 def cmd_detect(args: argparse.Namespace, settings: Settings) -> None:
     print(json.dumps(steps.step_detect(settings, args.date, backfill=args.backfill)))
 
@@ -239,6 +272,9 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--ignore-state", action="store_true", help="do not read pipeline.filing_state")
     b.add_argument("--no-result", action="store_true")
     b.set_defaults(fn=cmd_backfill)
+    r = sub.add_parser("reflatten", help="flatten a saved run again, without calling SEC")
+    r.add_argument("--date", type=_date, required=True)
+    r.set_defaults(fn=cmd_reflatten)
     for name, fn in (
         ("detect", cmd_detect),
         ("extract", cmd_extract),

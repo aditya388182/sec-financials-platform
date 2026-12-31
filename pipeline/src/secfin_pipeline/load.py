@@ -16,6 +16,7 @@ from typing import Any
 
 import duckdb
 
+from secfin_pipeline.checks import require_facts
 from secfin_pipeline.flatten import SCHEMAS
 from secfin_pipeline.storage import Lake, parquet_key
 
@@ -58,6 +59,8 @@ def universe_rows(universe_csv: Path | None) -> list[tuple[int, str, str]]:
 
 def load_duckdb(db_path: Path, files: dict[str, list[tuple[dt.date, Path]]], rebuild: bool = False,
                 universe_csv: Path | None = None, input_sha256: str = NOT_FROZEN) -> dict[str, int]:
+    if rebuild:
+        require_facts([p for _, p in files.get("facts", [])])
     db_path.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(db_path))
     try:
@@ -155,6 +158,8 @@ def load_snowflake(files: dict[str, list[tuple[dt.date, Path]]], suspend: bool =
     Column names are quoted upper-case: START is a reserved word. FORCE reloads a file Snowflake has loaded before
     (without it, the DELETE would be followed by a COPY that skips the file and leaves the date empty).
     """
+    if rebuild:
+        require_facts([p for _, p in files.get("facts", [])])
     conn = snowflake_connect()
     counts = {}
     try:
@@ -233,6 +238,7 @@ def load_bigquery(files: dict[str, list[tuple[dt.date, Path]]], universe_csv: Pa
     per-run_date DELETE: every load rebuilds the raw tables."""
     from google.cloud import bigquery
 
+    require_facts([p for _, p in files.get("facts", [])])  # this loader always replaces the tables
     client = client or bigquery_client()
     client.create_dataset(f"{client.project}.raw", exists_ok=True)
     replace = bigquery.WriteDisposition.WRITE_TRUNCATE

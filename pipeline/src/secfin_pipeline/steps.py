@@ -10,6 +10,7 @@ from typing import Any
 
 from secfin_pipeline import extract as ex
 from secfin_pipeline import state as st
+from secfin_pipeline.checks import DataVolumeError
 from secfin_pipeline.flatten import flatten_run
 from secfin_pipeline.sec_client import SecClient
 from secfin_pipeline.seeds import all_tags
@@ -97,7 +98,12 @@ def extract_manifests(lake: Lake, run_date: dt.date) -> list[dict[str, Any]]:
 def step_flatten(settings: Settings, run_date: dt.date, lake: Lake | None = None) -> dict[str, Any]:
     lake = lake or Lake(settings)
     detect = lake.get_json(manifest_key(run_date, "detect"))
-    written = [e for m in extract_manifests(lake, run_date) for e in m["extractions"] if e["status"] == "written"]
+    extractions = [e for m in extract_manifests(lake, run_date) for e in m["extractions"]]
+    missing = set(detect["changed_ciks"]) - {e["cik"] for e in extractions}
+    if missing:
+        raise DataVolumeError(f"flatten: {len(missing)} of {len(detect['changed_ciks'])} changed companies have no "
+                              "extraction record; refusing to continue")
+    written = [e for e in extractions if e["status"] == "written"]
     written.sort(key=lambda e: e["cik"])
     t0 = time.perf_counter()
     stats = flatten_run(

@@ -14,6 +14,7 @@ from typing import Any
 
 import pyarrow.parquet as pq
 
+from secfin_pipeline.checks import check_dataset
 from secfin_pipeline.results import git_info
 from secfin_pipeline.storage import Lake, parquet_key
 
@@ -43,6 +44,7 @@ def freeze(lake: Lake, run_date: dt.date, universe_csv: Path, out_root: Path) ->
     missing = [str(p) for p in sources.values() if not p.exists()]
     if missing:
         raise FrozenInputError(f"nothing to freeze, missing: {missing}")
+    check_dataset(sources["facts.parquet"], sources["companies.parquet"], universe_csv)
     out.mkdir(parents=True, exist_ok=True)
     files: dict[str, dict[str, Any]] = {}
     for name, src in sources.items():
@@ -68,6 +70,7 @@ def verify(frozen_dir: Path) -> dict[str, Any]:
         f = frozen_dir / name
         if not f.exists() or sha256_file(f) != meta["sha256"]:
             raise FrozenInputError(f"{f}: missing or its sha256 differs from {MANIFEST}")
+    check_dataset(frozen_dir / "facts.parquet", frozen_dir / "companies.parquet", frozen_dir / "universe.csv")
     lines = "".join(f"{n} {m['sha256']}\n" for n, m in sorted(doc["files"].items()))
     doc["input_sha256"] = hashlib.sha256(lines.encode()).hexdigest()
     return doc

@@ -50,6 +50,10 @@ backfill-extract: infra-local ## Full extract of the universe to moto S3 + local
 backfill-extract-local: ## Full extract into data/lake only (no Docker, no S3, no Postgres) -> results/backfill.json
 	LAKE_BACKEND=local $(ENV) $(UVRUN) secfin backfill-extract --date $(DATE) --ignore-state
 
+.PHONY: reflatten
+reflatten: ## Flatten DATE's saved raw files again (no SEC requests), correct results/backfill.json
+	LAKE_BACKEND=local $(ENV) $(UVRUN) secfin reflatten --date $(DATE)
+
 fixture: ## Build the committed 5-company fixture (data/fixtures, pipeline/fixtures/sec) from archived responses
 	$(ENV) $(UVRUN) python $(ROOT)/scripts/build_fixture.py --date $(DATE)
 
